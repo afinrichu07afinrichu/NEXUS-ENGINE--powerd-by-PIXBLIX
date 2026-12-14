@@ -28,16 +28,22 @@ export class Entity {
     return component;
   }
 
-  getComponent<T extends Component>(type: new (...args: never[]) => T): T | undefined {
-    return this.components.get(type) as T | undefined;
+  getComponent<T extends Component>(type: new (...args: any[]) => T): T | undefined {
+    for (const component of this.components.values()) {
+      if (component instanceof type) return component as T;
+    }
+    return undefined;
   }
 
-  removeComponent<T extends Component>(type: new (...args: never[]) => T): boolean {
-    const component = this.components.get(type);
+  removeComponent<T extends Component>(type: new (...args: any[]) => T): boolean {
+    const component = this.getComponent(type);
     if (!component || component instanceof Transform) return false;
     component.onDetach();
     component.entity = null;
-    return this.components.delete(type);
+    for (const [key, value] of this.components) {
+      if (value === component) return this.components.delete(key);
+    }
+    return false;
   }
 
   update(deltaSeconds: number): void {
