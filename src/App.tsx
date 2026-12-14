@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import * as THREE from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
-import {Box, CircleHelp, Code2, Download, FolderOpen, Gamepad2, Grid3X3, Layers3, Lightbulb, Play, Plus, Save, Settings2, ShieldCheck, Sparkles, Square, StopCircle, Upload, X} from "lucide-react";
+import {Box, CircleHelp, Code2, Download, FolderOpen, Gamepad2, Grid3X3, Layers3, Lightbulb, Play, Plus, Save, Settings2, ShieldCheck, Sparkles, Square, StopCircle, X} from "lucide-react";
 import {createObject,createProject,validateProject,type NexusProject,type PrimitiveKind,type SceneObject} from "./scene";
 
 const STORAGE_KEY="nexus-engine-project-v1";
