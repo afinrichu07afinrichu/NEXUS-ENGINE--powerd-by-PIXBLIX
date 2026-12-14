@@ -11,7 +11,7 @@ export interface PhysicsWorldOptions {
 
 /**
  * Initial deterministic physics system.
- * Supports gravity, force integration, linear damping and a horizontal ground plane.
+ * Supports gravity, force integration, linear damping and box-vs-ground response.
  * Pairwise rigid-body collision solving is a later milestone.
  */
 export class PhysicsWorld {
@@ -52,6 +52,7 @@ export class PhysicsWorld {
       entity.transform.position.addScaledVector(body.velocity, dt);
       body.acceleration.set(0, 0, 0);
 
+      // Ground collision is only meaningful for entities with an explicit collider.
       const collider = entity.getComponent(BoxCollider);
       if (collider && collider.enabled) {
         const halfHeight = Math.abs(collider.size.y * entity.transform.scale.y) * 0.5;
@@ -64,9 +65,6 @@ export class PhysicsWorld {
             if (Math.abs(body.velocity.y) < 0.05) body.velocity.y = 0;
           }
         }
-      } else if (entity.transform.position.y < this.groundY) {
-        entity.transform.position.y = this.groundY;
-        if (body.velocity.y < 0) body.velocity.y = 0;
       }
     }
   }
