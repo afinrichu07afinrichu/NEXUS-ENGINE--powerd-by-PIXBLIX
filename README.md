@@ -34,3 +34,12 @@ Requires Node.js 24+ and npm.
 
 ## Known limitations
 AI/MCP provider connections, native Android APK/AAB export, Windows packaging, full runtime isolation, physics, animation, audio, multiplayer, plugin sandboxing, cloud collaboration and a complete production game-runtime are not implemented. Browser storage is a development convenience, not a cloud-synced project filesystem. PWA offline mode caches the web application shell and is not a full offline asset pipeline.
+
+
+## Installable builds
+
+- **Android APK:** GitHub Actions workflow `NEXUS ENGINE Android APK` builds a sideloadable debug APK. Download it from the successful workflow run's Artifacts section.
+- **Windows installer:** GitHub Actions workflow `NEXUS ENGINE Windows Installer` builds an x64 NSIS installer (`.exe`). Download it from the successful workflow run's Artifacts section.
+- **Web/PWA:** the Vercel deployment remains available for browser installation.
+
+The Android debug APK is for direct testing/installation; a Play Store release requires a separately signed release build and signing credentials. The Windows installer is built on a Windows runner. These artifacts are not considered ready until their respective workflows complete successfully.
