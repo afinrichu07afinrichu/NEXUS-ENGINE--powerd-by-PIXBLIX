@@ -1,0 +1,49 @@
+import {useEffect,useMemo,useRef,useState} from "react";
+import * as THREE from "three";
+import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
+import {Box, CircleHelp, Code2, Download, FolderOpen, Gamepad2, Grid3X3, Layers3, Lightbulb, Play, Plus, Save, Settings2, ShieldCheck, Sparkles, Square, StopCircle, Upload, X} from "lucide-react";
+import {createObject,createProject,validateProject,type NexusProject,type PrimitiveKind,type SceneObject} from "./scene";
+
+const STORAGE_KEY="nexus-engine-project-v1";
+export default function App(){
+ const [project,setProject]=useState<NexusProject>(()=>{try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const parsed=JSON.parse(raw);if(validateProject(parsed))return parsed;}}catch{}return createProject();});
+ const [selectedId,setSelectedId]=useState<string|null>(project.scene.objects[0]?.id??null);
+ const [playing,setPlaying]=useState(false);
+ const [saved,setSaved]=useState(true);
+ const [notice,setNotice]=useState("Editor ready");
+ const mountRef=useRef<HTMLDivElement>(null);
+ const selected=useMemo(()=>project.scene.objects.find(o=>o.id===selectedId)??null,[project.scene.objects,selectedId]);
+ useEffect(()=>{
+  const host=mountRef.current;if(!host)return;
+  const scene=new THREE.Scene();scene.background=new THREE.Color("#0b1220");
+  const camera=new THREE.PerspectiveCamera(55,host.clientWidth/Math.max(host.clientHeight,1),0.1,1000);camera.position.set(6,5,8);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;host.replaceChildren(renderer.domElement);
+  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+  scene.add(new THREE.HemisphereLight(0xb9d3ff,0x263044,2));
+  const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(5,9,5);key.castShadow=true;scene.add(key);
+  const grid=new THREE.GridHelper(30,30,"#3d5274","#1b2b43");scene.add(grid);
+  const meshes=new Map<string,THREE.Mesh>();
+  project.scene.objects.forEach(o=>{const geometry=o.kind==="sphere"?new THREE.SphereGeometry(.65,32,24):o.kind==="plane"?new THREE.BoxGeometry(1,.08,1):new THREE.BoxGeometry(1,1,1);const material=new THREE.MeshStandardMaterial({color:o.color,roughness:.55,metalness:.12});const mesh=new THREE.Mesh(geometry,material);mesh.position.set(...o.position);mesh.rotation.set(...o.rotation);mesh.scale.set(...o.scale);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);meshes.set(o.id,mesh);});
+  const selectedMesh=selectedId?meshes.get(selectedId):undefined;
+  if(selectedMesh){const edges=new THREE.EdgesGeometry(selectedMesh.geometry);const line=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:"#f5c96a"}));line.scale.copy(selectedMesh.scale);line.position.copy(selectedMesh.position);line.rotation.copy(selectedMesh.rotation);scene.add(line);}
+  let frame=0;const render=()=>{controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(render);};render();
+  const resize=()=>{if(!host.isConnected)return;camera.aspect=host.clientWidth/Math.max(host.clientHeight,1);camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);};const observer=new ResizeObserver(resize);observer.observe(host);
+  return()=>{cancelAnimationFrame(frame);observer.disconnect();controls.dispose();renderer.dispose();meshes.forEach(m=>{m.geometry.dispose();(m.material as THREE.Material).dispose();});host.replaceChildren();};
+ },[project.scene.objects,selectedId]);
+ const update=(patch:Partial<SceneObject>)=>{if(!selected)return;setProject(p=>({...p,updatedAt:new Date().toISOString(),scene:{objects:p.scene.objects.map(o=>o.id===selected.id?{...o,...patch}:o)}}));setSaved(false);};
+ const add=(kind:PrimitiveKind)=>{const item=createObject(kind,project.scene.objects.length+1);setProject(p=>({...p,updatedAt:new Date().toISOString(),scene:{objects:[...p.scene.objects,item]}}));setSelectedId(item.id);setSaved(false);setNotice(`${item.name} added`);};
+ const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(project));setSaved(true);setNotice("Project saved on this device");}catch{setNotice("Save failed: browser storage is unavailable");}};
+ const download=()=>{const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`${project.name.replace(/[^a-z0-9-_]/gi,"-")}.nexus.json`;a.click();URL.revokeObjectURL(url);setNotice("Project JSON exported");};
+ const importFile=()=>{const input=document.createElement("input");input.type="file";input.accept=".json,.nexus.json,application/json";input.onchange=async()=>{const file=input.files?.[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!validateProject(parsed))throw new Error("Unsupported or invalid project file");setProject(parsed);setSelectedId(parsed.scene.objects[0]?.id??null);setSaved(false);setNotice("Project imported");}catch(e){setNotice(e instanceof Error?e.message:"Import failed");}};input.click();};
+ const remove=()=>{if(!selected)return;const next=project.scene.objects.filter(o=>o.id!==selected.id);setProject(p=>({...p,scene:{objects:next}}));setSelectedId(next[0]?.id??null);setSaved(false);};
+ const vectorField=(label:string,key:"position"|"rotation"|"scale")=><div className="field"><label>{label}</label><div className="vector">{selected?.[key].map((v,i)=><input key={i} aria-label={`${label} ${"XYZ"[i]}`} type="number" step="0.1" value={Number(v.toFixed(2))} onChange={e=>{const arr=[...selected[key]] as [number,number,number];arr[i]=Number(e.target.value);update({[key]:arr});}}/>)}</div></div>;
+ return <div className="app-shell">
+  <header className="topbar"><div className="brand"><div className="brand-mark"><Grid3X3 size={21}/></div><div><strong>NEXUS ENGINE</strong><small>POWERED BY PIXBLIX</small></div></div><div className="project-title"><span className="live-dot"/><input aria-label="Project name" value={project.name} onChange={e=>{setProject(p=>({...p,name:e.target.value}));setSaved(false);}}/></div><div className="top-actions"><button onClick={importFile}><FolderOpen size={16}/> Open</button><button onClick={save}><Save size={16}/> Save</button><button onClick={download} className="icon-btn" aria-label="Export project"><Download size={17}/></button></div></header>
+  <div className="workspace">
+   <aside className="left-panel"><div className="panel-heading"><Layers3 size={15}/> SCENE HIERARCHY <button className="tiny" onClick={()=>add("box")} aria-label="Add object"><Plus size={15}/></button></div><div className="scene-list">{project.scene.objects.map(o=><button key={o.id} className={selectedId===o.id?"scene-item active":"scene-item"} onClick={()=>setSelectedId(o.id)}><Box size={15}/><span>{o.name}</span></button>)}</div><div className="panel-heading assets-heading"><Grid3X3 size={15}/> CREATE OBJECTS</div><div className="create-grid"><button onClick={()=>add("box")}><Box/>Cube</button><button onClick={()=>add("sphere")}><CircleHelp/>Sphere</button><button onClick={()=>add("plane")}><Square/>Plane</button></div><div className="left-note"><ShieldCheck size={15}/> Local project data stays in this browser until exported.</div></aside>
+   <main className="viewport-area"><div className="viewport-toolbar"><span><Grid3X3 size={14}/> 3D VIEWPORT</span><div><button onClick={()=>setNotice("Camera reset is planned for the next editor milestone")} title="Camera settings"><Settings2 size={15}/></button><button onClick={()=>setNotice("Renderer: Three.js WebGL") }><Lightbulb size={15}/></button></div></div><div className="viewport" ref={mountRef}><div className="viewport-hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>{playing&&<div className="play-banner">PREVIEW MODE — BASIC VIEWPORT ONLY</div>}</div><div className="bottom-bar"><span><span className="status-dot"/>{notice}</span><span>{project.scene.objects.length} objects · {saved?"Saved":"Unsaved changes"}</span></div></main>
+   <aside className="right-panel"><div className="panel-heading"><Settings2 size={15}/> INSPECTOR</div>{selected?<><div className="object-name"><span className="object-icon"><Box size={18}/></span><div><strong>{selected.name}</strong><small>{selected.kind.toUpperCase()}</small></div><button className="tiny danger" onClick={remove} aria-label="Delete selected object"><X size={15}/></button></div><div className="inspector-section"><h3>TRANSFORM</h3>{vectorField("Position","position")}{vectorField("Rotation","rotation")}{vectorField("Scale","scale")}</div><div className="inspector-section"><h3>APPEARANCE</h3><div className="field"><label htmlFor="object-color">Base color</label><input id="object-color" type="color" value={selected.color} onChange={e=>update({color:e.target.value})}/></div></div></>:<div className="empty-inspector">Select an object to inspect its properties.</div>}<div className="inspector-section ai-card"><div className="ai-heading"><Sparkles size={16}/> AI BRIDGE</div><p>Provider SDK and permission-scoped engine control are planned. No AI provider is connected in this foundation build.</p><span className="planned-pill">NOT CONNECTED</span></div></aside>
+  </div>
+  <footer className="footer"><span><Code2 size={13}/> NEXUS ENGINE · FOUNDATION 0.1.0</span><span>{playing?<button className="run-button stop" onClick={()=>setPlaying(false)}><StopCircle size={15}/> Stop Preview</button>:<button className="run-button" onClick={()=>setPlaying(true)}><Play size={15}/> Preview</button>}</span><span><Gamepad2 size={14}/> Web editor foundation</span></footer>
+ </div>;
+}
