@@ -18,7 +18,10 @@ export class Entity {
   addComponent<T extends Component>(component: T): T {
     const key = component.constructor;
     const previous = this.components.get(key);
-    if (previous) previous.onDetach();
+    if (previous) {
+      previous.onDetach();
+      previous.entity = null;
+    }
     component.entity = this;
     this.components.set(key, component);
     component.onAttach();
@@ -30,9 +33,8 @@ export class Entity {
   }
 
   removeComponent<T extends Component>(type: new (...args: never[]) => T): boolean {
-    if (type === Transform) return false;
     const component = this.components.get(type);
-    if (!component) return false;
+    if (!component || component instanceof Transform) return false;
     component.onDetach();
     component.entity = null;
     return this.components.delete(type);
