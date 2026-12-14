@@ -1,30 +1,29 @@
 # NEXUS ENGINE — POWERED BY PIXBLIX
 
-NEXUS ENGINE is an extensible, AI-ready game development environment. POWERED BY PIXBLIX is the permanent product attribution.
+NEXUS ENGINE is an extensible game-development project. POWERED BY PIXBLIX is the permanent product attribution.
 
-> Status: Foundation milestone only. This repository is not yet a production-ready universal game engine.
+> Status: Installable web-editor foundation. This is not yet a complete universal game engine or native Android/Windows release.
 
-## Implemented foundation
+## Implemented
 - React, TypeScript and Vite editor shell.
-- Interactive Three.js 3D viewport.
-- Scene hierarchy and transform inspector.
-- Local project save/load.
-- JSON project import/export.
+- Interactive Three.js 3D viewport with orbit controls.
+- Scene hierarchy, primitive creation and transform inspector.
+- Local project save/load and JSON import/export.
 - Basic preview mode.
-- Unit-test foundation and GitHub Actions CI.
+- Google verification and SEO/social metadata.
+- Progressive Web App manifest, service worker and offline app-shell caching.
+- Installable on supported browsers as a web app (PWA).
 
-## Architecture
-- Editor UI: React and TypeScript.
-- Scene model: versioned serializable project data.
-- Initial renderer: Three.js behind a planned renderer boundary.
-- AI Bridge: planned server-side provider adapters, MCP transport and scoped command permissions.
-- Native hosts: Android and Windows packaging integrations are planned.
-- Exporters: Web first, then verified Android and Windows toolchains.
+## Install on Android
+1. Open the deployed HTTPS website in Chrome.
+2. Wait for the page to finish loading once while online.
+3. Open Chrome's menu and choose **Install app** or **Add to Home screen** (the wording depends on Chrome version).
+4. Launch NEXUS ENGINE from the home screen. The app shell can reopen offline after it has been cached; browser storage remains local to that device.
 
-## Requirements
-Node.js 20+ and npm 10+.
+PWA installation is not an APK. A signed Android APK/AAB and a Windows installer have not been built in this repository yet.
 
 ## Run locally
+Requires Node.js 24+ and npm.
     npm install
     npm run dev
 
@@ -34,6 +33,4 @@ Node.js 20+ and npm 10+.
     npm run build
 
 ## Known limitations
-AI/MCP connections, Android APK/AAB export, Windows packaging, full runtime isolation, physics, animation, audio, multiplayer, plugin sandboxing and cloud collaboration are not implemented yet. Browser storage is an early development convenience, not a durable project filesystem.
-
-See docs/ARCHITECTURE.md and docs/ROADMAP.md.
+AI/MCP provider connections, native Android APK/AAB export, Windows packaging, full runtime isolation, physics, animation, audio, multiplayer, plugin sandboxing, cloud collaboration and a complete production game-runtime are not implemented. Browser storage is a development convenience, not a cloud-synced project filesystem. PWA offline mode caches the web application shell and is not a full offline asset pipeline.
