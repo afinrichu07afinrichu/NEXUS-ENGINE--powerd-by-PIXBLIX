@@ -1,0 +1,8 @@
+{
+  "appId": "com.pixblix.nexusengine",
+  "appName": "NEXUS ENGINE",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
