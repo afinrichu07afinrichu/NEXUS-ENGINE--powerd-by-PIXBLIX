@@ -1,6 +1,7 @@
 const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
 
+// Desktop shell loads the built editor directly for offline use.
 function createWindow() {
   const window = new BrowserWindow({
     width: 1440,
