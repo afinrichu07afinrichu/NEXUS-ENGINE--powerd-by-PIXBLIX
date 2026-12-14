@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "android:sync": "cap sync android",
-    "desktop:dist": "npm run build && electron-builder --win nsis --x64",
+    "desktop:dist": "npm run build && electron-builder --win nsis --x64 --publish never",
     "desktop:start": "electron ."
   },
   "dependencies": {
@@ -61,5 +61,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     }
-  }
+  },
+  "description": "NEXUS ENGINE — POWERED BY PIXBLIX",
+  "author": "PIXBLIX"
 }
