@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "android:sync": "cap sync android",
-    "desktop:dist": "npm run build && electron-builder --win nsis --x64"
+    "desktop:dist": "npm run build && electron-builder --win nsis --x64",
+    "desktop:start": "electron ."
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
