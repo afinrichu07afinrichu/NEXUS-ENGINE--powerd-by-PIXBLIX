@@ -65,8 +65,8 @@ export class PhysicsWorld {
         const invB = b.body!.isStatic ? 0 : 1 / b.body!.mass;
         const invTotal = invA + invB;
         if (invTotal === 0) continue;
-        const halfA = a.collider!.size.clone().multiply(a.entity.transform.scale).abs().multiplyScalar(0.5);
-        const halfB = b.collider!.size.clone().multiply(b.entity.transform.scale).abs().multiplyScalar(0.5);
+        const halfA = a.collider!.size.clone().multiply(a.entity.transform.scale); halfA.set(Math.abs(halfA.x), Math.abs(halfA.y), Math.abs(halfA.z)).multiplyScalar(0.5);
+        const halfB = b.collider!.size.clone().multiply(b.entity.transform.scale); halfB.set(Math.abs(halfB.x), Math.abs(halfB.y), Math.abs(halfB.z)).multiplyScalar(0.5);
         const centerA = a.entity.transform.position.clone().add(a.collider!.offset);
         const centerB = b.entity.transform.position.clone().add(b.collider!.offset);
         const delta = centerB.clone().sub(centerA);
