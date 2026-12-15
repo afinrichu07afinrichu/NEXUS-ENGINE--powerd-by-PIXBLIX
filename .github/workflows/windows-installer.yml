@@ -18,6 +18,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Apply available non-breaking dependency security fixes
+        run: npm audit fix || echo "Some development-only advisories require separate review."
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Report development dependency advisories

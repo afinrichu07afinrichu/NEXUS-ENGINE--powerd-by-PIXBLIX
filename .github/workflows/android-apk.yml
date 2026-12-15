@@ -30,6 +30,14 @@ jobs:
           java-version: "21"
       - name: Install dependencies
         run: npm install
+      - name: Apply available non-breaking dependency security fixes
+        shell: pwsh
+        run: |
+          npm audit fix
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Some development-only advisories require separate review."
+            exit 0
+          }
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Report development dependency advisories
