@@ -2,14 +2,14 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import * as THREE from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {Box, CircleHelp, Code2, Download, FolderOpen, Gamepad2, Grid3X3, Layers3, Lightbulb, Play, Plus, Save, Settings2, ShieldCheck, Sparkles, Square, StopCircle, X} from "lucide-react";
-import {createObject,createProject,validateProject,type NexusProject,type PrimitiveKind,type SceneObject} from "./scene";
+import {createObject,createProject,validateProject,type NexusProject,type PrimitiveKind,type SceneObject} from "./scene";\nimport { ScriptEditor } from "./engine/scripting/ScriptEditor";
 
 const STORAGE_KEY="nexus-engine-project-v1";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 export default function App(){
  const [project,setProject]=useState<NexusProject>(()=>{try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const parsed=JSON.parse(raw);if(validateProject(parsed))return parsed;}}catch{}return createProject();});
  const [selectedId,setSelectedId]=useState<string|null>(project.scene.objects[0]?.id??null);
- const [playing,setPlaying]=useState(false);
+ const [playing,setPlaying]=useState(false);\n const [scriptEditorOpen,setScriptEditorOpen]=useState(false);
  const [saved,setSaved]=useState(true);
  const [notice,setNotice]=useState("Editor ready");
  const [installPrompt,setInstallPrompt]=useState<BeforeInstallPromptEvent|null>(null);
@@ -57,6 +57,6 @@ export default function App(){
    <main className="viewport-area"><div className="viewport-toolbar"><span><Grid3X3 size={14}/> 3D VIEWPORT</span><div><button onClick={()=>setNotice("Camera reset is planned for the next editor milestone")} title="Camera settings"><Settings2 size={15}/></button><button onClick={()=>setNotice("Renderer: Three.js WebGL") }><Lightbulb size={15}/></button></div></div><div className="viewport" ref={mountRef}><div className="viewport-hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>{playing&&<div className="play-banner">PLAY TEST · WASD / ARROWS MOVE · SPACE JUMP · ESC STOP</div>}</div><div className="bottom-bar"><span><span className="status-dot"/>{notice}</span><span>{project.scene.objects.length} objects · {saved?"Saved":"Unsaved changes"}</span></div></main>
    <aside className="right-panel"><div className="panel-heading"><Settings2 size={15}/> INSPECTOR</div>{selected?<><div className="object-name"><span className="object-icon"><Box size={18}/></span><div><strong>{selected.name}</strong><small>{selected.kind.toUpperCase()}</small></div><button className="tiny danger" onClick={remove} aria-label="Delete selected object"><X size={15}/></button></div><div className="inspector-section"><h3>TRANSFORM</h3>{vectorField("Position","position")}{vectorField("Rotation","rotation")}{vectorField("Scale","scale")}</div><div className="inspector-section"><h3>APPEARANCE</h3><div className="field"><label htmlFor="object-color">Base color</label><input id="object-color" type="color" value={selected.color} onChange={e=>update({color:e.target.value})}/></div></div></>:<div className="empty-inspector">Select an object to inspect its properties.</div>}<div className="inspector-section ai-card"><div className="ai-heading"><Sparkles size={16}/> AI BRIDGE</div><p>AI tools are not connected in this build. Core editing and local play testing work offline after the app loads.</p><span className="planned-pill">NOT CONNECTED</span></div></aside>
   </div>
-  <footer className="footer"><span><Code2 size={13}/> NEXUS ENGINE · GAME ENGINE PREVIEW 0.1.1</span><span>{playing?<button className="run-button stop" onClick={()=>setPlaying(false)}><StopCircle size={15}/> Stop Preview</button>:<button className="run-button" onClick={()=>setPlaying(true)}><Play size={15}/> Play Test</button>}</span><span><Gamepad2 size={14}/> Web editor foundation</span></footer>
+  <footer className="footer"><span><Code2 size={13}/> NEXUS ENGINE · GAME ENGINE PREVIEW 0.1.1</span><span><button className="run-button" onClick={()=>setScriptEditorOpen(true)}><Code2 size={15}/> Script Editor</button> {playing?<button className="run-button stop" onClick={()=>setPlaying(false)}><StopCircle size={15}/> Stop Preview</button>:<button className="run-button" onClick={()=>setPlaying(true)}><Play size={15}/> Play Test</button>}</span><span><Gamepad2 size={14}/> Web editor foundation</span></footer>
  </div>;
 }
