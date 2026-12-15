@@ -68,5 +68,8 @@
     }
   },
   "description": "NEXUS ENGINE — POWERED BY PIXBLIX",
-  "author": "PIXBLIX"
+  "author": "PIXBLIX",
+  "overrides": {
+    "@babel/helpers": "7.29.16"
+  }
 }
