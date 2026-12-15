@@ -2,14 +2,16 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import * as THREE from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {Box, CircleHelp, Code2, Download, FolderOpen, Gamepad2, Grid3X3, Layers3, Lightbulb, Play, Plus, Save, Settings2, ShieldCheck, Sparkles, Square, StopCircle, X} from "lucide-react";
-import {createObject,createProject,validateProject,type NexusProject,type PrimitiveKind,type SceneObject} from "./scene";\nimport { ScriptEditor } from "./engine/scripting/ScriptEditor";
+import {createObject,createProject,validateProject,type NexusProject,type PrimitiveKind,type SceneObject} from "./scene";
+import { ScriptEditor } from "./engine/scripting/ScriptEditor";
 
 const STORAGE_KEY="nexus-engine-project-v1";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 export default function App(){
  const [project,setProject]=useState<NexusProject>(()=>{try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const parsed=JSON.parse(raw);if(validateProject(parsed))return parsed;}}catch{}return createProject();});
  const [selectedId,setSelectedId]=useState<string|null>(project.scene.objects[0]?.id??null);
- const [playing,setPlaying]=useState(false);\n const [scriptEditorOpen,setScriptEditorOpen]=useState(false);
+ const [playing,setPlaying]=useState(false);
+ const [scriptEditorOpen,setScriptEditorOpen]=useState(false);
  const [saved,setSaved]=useState(true);
  const [notice,setNotice]=useState("Editor ready");
  const [installPrompt,setInstallPrompt]=useState<BeforeInstallPromptEvent|null>(null);
