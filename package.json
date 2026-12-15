@@ -34,7 +34,8 @@
     "vite": "^6.0.5",
     "vitest": "^2.1.8",
     "@capacitor/assets": "^3.0.5",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "png-to-ico": "^2.1.8"
   },
   "build": {
     "appId": "com.pixblix.nexusengine",
@@ -55,7 +56,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "public/icon.ico"
     },
     "nsis": {
       "oneClick": false,
