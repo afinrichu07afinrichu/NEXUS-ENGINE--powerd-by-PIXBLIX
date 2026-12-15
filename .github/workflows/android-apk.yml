@@ -38,11 +38,23 @@ jobs:
         run: npx capacitor-assets generate --android
       - name: Sync Android project
         run: npx cap sync android
-      - name: Build installable debug APK
+      - name: Build installable debug APK (retry transient Maven rate limits)
         working-directory: android
+        shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          for attempt in 1 2 3; do
+            echo "Android build attempt ${attempt}/3"
+            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency server may be rate-limiting requests; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          exit 1
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
