@@ -31,7 +31,7 @@ export default function App(){
   project.scene.objects.forEach(o=>{const geometry=o.kind==="sphere"?new THREE.SphereGeometry(.65,32,24):o.kind==="plane"?new THREE.BoxGeometry(1,.08,1):new THREE.BoxGeometry(1,1,1);const material=new THREE.MeshStandardMaterial({color:o.color,roughness:.55,metalness:.12});const mesh=new THREE.Mesh(geometry,material);mesh.position.set(...o.position);mesh.rotation.set(...o.rotation);mesh.scale.set(...o.scale);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);meshes.set(o.id,mesh);});
   const selectedMesh=selectedId?meshes.get(selectedId):undefined;
   if(selectedMesh){const edges=new THREE.EdgesGeometry(selectedMesh.geometry);const line=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:"#f5c96a"}));line.scale.copy(selectedMesh.scale);line.position.copy(selectedMesh.position);line.rotation.copy(selectedMesh.rotation);scene.add(line);}
-  const player=selectedMesh&&!project.scene.objects.find(o=>o.id===selectedId)?.kind.includes("plane")?selectedMesh:[...meshes.values()].find((mesh,index)=>project.scene.objects[index]?.kind!=="plane");
+  const player=selectedMesh&&!project.scene.objects.find(o=>o.id===selectedId)?.kind.includes("plane")?selectedMesh:[...meshes.values()].find((_,index)=>project.scene.objects[index]?.kind!=="plane");
   const playerData=player?project.scene.objects.find(o=>meshes.get(o.id)===player):undefined;
   const halfHeight=player&&playerData?(playerData.kind==="sphere"?.65:.5)*Math.abs(player.scale.y):.5;
   const planes=project.scene.objects.filter(o=>o.kind==="plane");const floorTop=planes.length?Math.max(...planes.map(o=>o.position[1]+.04*Math.abs(o.scale[1]))):0;
