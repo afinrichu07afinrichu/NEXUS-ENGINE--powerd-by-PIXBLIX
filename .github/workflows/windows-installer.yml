@@ -21,7 +21,13 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Report development dependency advisories
-        run: npm audit --audit-level=high || echo "Development dependency advisories remain; review before release."
+        shell: pwsh
+        run: |
+          npm audit --audit-level=high
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Development dependency advisories remain; review before release."
+            exit 0
+          }
       - name: Build Windows installer
         run: npm run desktop:dist
       - name: Upload installer
