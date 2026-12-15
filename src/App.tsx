@@ -34,7 +34,7 @@ export default function App(){
   const player=selectedMesh&&!project.scene.objects.find(o=>o.id===selectedId)?.kind.includes("plane")?selectedMesh:[...meshes.values()].find((mesh,index)=>project.scene.objects[index]?.kind!=="plane");
   const playerData=player?project.scene.objects.find(o=>meshes.get(o.id)===player):undefined;
   const halfHeight=player&&playerData?(playerData.kind==="sphere"?.65:.5)*Math.abs(player.scale.y):.5;
-  const floorTop=project.scene.objects.filter(o=>o.kind==="plane").reduce((top,o)=>Math.max(top,o.position[1]+.04*Math.abs(o.scale[1])),0);
+  const planes=project.scene.objects.filter(o=>o.kind==="plane");const floorTop=planes.length?Math.max(...planes.map(o=>o.position[1]+.04*Math.abs(o.scale[1]))):0;
   let verticalVelocity=0;let grounded=false;const held=new Set<string>();
   const onKeyDown=(event:KeyboardEvent)=>{const keyName=event.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(keyName))event.preventDefault();held.add(keyName);if(keyName===" "&&grounded&&playing){verticalVelocity=7;grounded=false;}if(keyName==="escape"&&playing)setPlaying(false);};
   const onKeyUp=(event:KeyboardEvent)=>held.delete(event.key.toLowerCase());
