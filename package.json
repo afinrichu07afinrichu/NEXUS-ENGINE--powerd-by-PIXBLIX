@@ -34,7 +34,7 @@
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
     "vitest": "^5.1.2",
-    "@capacitor/assets": "^3.0.5",
+    "@capacitor/assets": "^4.0.0",
     "sharp": "^0.34.5",
     "png-to-ico": "^2.1.8"
   },
