@@ -12,6 +12,9 @@ NEXUS ENGINE is an early-access game-engine foundation and editor prototype. POW
 ## Implemented foundation
 - React, TypeScript, Vite and Three.js editor with a 3D viewport, grid, lighting and orbit controls.
 - Scene hierarchy, cube/sphere/plane creation, object selection, transform and color inspection.
+- Project controls: new, open/import, rename from the project title field, save and JSON export.
+- Object controls: rename, duplicate and delete with confirmation.
+- Editor settings: local auto-save, viewport grid visibility and viewport background color; preferences persist on this device.
 - Local browser project saving and JSON import/export.
 - Basic Play Test movement prototype with keyboard movement, jump and camera follow.
 - Engine core with entities, components, scenes and a frame-driven runtime.
