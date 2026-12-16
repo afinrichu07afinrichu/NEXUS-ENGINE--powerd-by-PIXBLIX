@@ -11,6 +11,10 @@ create index if not exists nexus_projects_owner_updated_idx
 alter table public.nexus_projects enable row level security;
 revoke all on public.nexus_projects from anon, public;
 grant select, insert, update, delete on public.nexus_projects to authenticated;
+drop policy if exists "Owners can read their projects" on public.nexus_projects;
+drop policy if exists "Owners can create their projects" on public.nexus_projects;
+drop policy if exists "Owners can update their projects" on public.nexus_projects;
+drop policy if exists "Owners can delete their projects" on public.nexus_projects;
 create policy "Owners can read their projects" on public.nexus_projects
   for select to authenticated using ((select auth.uid()) = owner_id);
 create policy "Owners can create their projects" on public.nexus_projects
@@ -28,5 +32,6 @@ begin
   return new;
 end;
 $$;
+drop trigger if exists set_nexus_project_updated_at on public.nexus_projects;
 create trigger set_nexus_project_updated_at before update on public.nexus_projects
   for each row execute function public.set_nexus_project_updated_at();
