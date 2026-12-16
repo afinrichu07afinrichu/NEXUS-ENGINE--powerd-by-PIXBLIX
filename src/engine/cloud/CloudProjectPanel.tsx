@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import type { NexusProject } from "../../scene";
+import { validateProject, type NexusProject } from "../../scene";
 import { supabase } from "../../lib/supabase";
 
 type CloudRow = { id: string; name: string; project_data: unknown; updated_at: string };
@@ -52,6 +52,7 @@ export function CloudProjectPanel({ project, onLoad }: { project: NexusProject; 
 
   const saveCloud = () => run(async () => {
     if (!session?.user) throw new Error("Sign in first.");
+    if (!validateProject(project)) throw new Error("The current project is invalid and cannot be saved.");
     const id = cloudId ?? crypto.randomUUID();
     const { error } = await supabase!.from("nexus_projects").upsert({
       id, owner_id: session.user.id, name: project.name.slice(0, 120),
@@ -62,9 +63,10 @@ export function CloudProjectPanel({ project, onLoad }: { project: NexusProject; 
   });
 
   const loadCloud = (row: CloudRow) => run(async () => {
-    const value = row.project_data as NexusProject;
-    if (!value || value.formatVersion !== 1 || !value.scene || !Array.isArray(value.scene.objects)) throw new Error("This cloud project has an unsupported format.");
-    onLoad(value); setCloudId(row.id); setMessage(`Loaded: ${row.name}`);
+    if (!validateProject(row.project_data)) throw new Error("This cloud project is invalid or uses an unsupported format.");
+    onLoad(row.project_data);
+    setCloudId(row.id);
+    setMessage(`Loaded: ${row.name}`);
   });
 
   if (!supabase) return <div className="inspector-section"><h3>CLOUD PROJECTS</h3><p>Supabase is not configured. Add the VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY environment variables.</p></div>;
