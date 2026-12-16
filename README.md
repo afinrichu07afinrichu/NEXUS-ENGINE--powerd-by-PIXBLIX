@@ -19,7 +19,8 @@ NEXUS ENGINE is an early-access game-engine foundation and editor prototype. POW
 - Basic Play Test movement prototype with keyboard movement, jump and camera follow.
 - Engine core with entities, components, scenes and a frame-driven runtime.
 - Prototype physics: gravity, forces, damping, ground contact and basic axis-aligned box contacts. Not a complete rigid-body solver.
-- Starter script editor; not a full scripting runtime or debugger.
+- Starter script editor with a restricted command interpreter; not a full scripting runtime or debugger.
+- Initial Supabase cloud project feature: email/password account creation and sign-in, project save/load, and per-user Row Level Security. CI and end-to-end account/cloud-save verification are still pending.
 - PWA manifest, service worker, install prompt and basic SEO/social metadata.
 
 ## Not production-complete
@@ -31,7 +32,7 @@ NEXUS ENGINE is an early-access game-engine foundation and editor prototype. POW
 - Animation, audio, input-action mapping and gameplay UI systems.
 - Reproducible Web, Android and Windows game export from inside the editor.
 - Android release signing/AAB, Windows code signing and physical-device QA.
-- Multiplayer, cloud project sync, collaboration and AI/MCP bridge.
+- Local-network multiplayer, collaboration and AI/MCP bridge. Cloud sync is an initial implementation, not yet fully release-verified.
 - Plugin sandbox permissions, performance profiling, accessibility and expanded security review.
 
 ## Install the web app
@@ -50,4 +51,4 @@ Requires a compatible Node.js version and npm.
 The Android workflow currently produces a debug-signed APK. A Play Store release requires a separately configured and securely signed release build. The Windows workflow produces an unsigned installer; publisher signing and installation QA remain outstanding. Workflow success does not establish store or enterprise release readiness.
 
 ## Project data
-Projects are stored locally in the browser unless exported as a .nexus.json file. There is no cloud-synced project filesystem in this version. Do not store secrets in project files.
+Projects are stored locally in the browser and can be exported as a .nexus.json file. Signed-in users can also save and load project snapshots through Supabase; row-level security restricts access to each owner. This first cloud-sync slice still requires successful CI and real-account end-to-end testing. Do not store secrets in project files.
