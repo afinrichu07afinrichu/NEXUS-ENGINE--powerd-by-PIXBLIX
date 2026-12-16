@@ -78,9 +78,9 @@ export class GameLoop {
       this.previousTime = timeMs;
       this.accumulator += frameDelta;
       let steps = 0;
-      while (this.accumulator >= this.fixedDelta && steps < this.maxSubSteps) {
+      while (this.accumulator + 1e-10 >= this.fixedDelta && steps < this.maxSubSteps) {
         this.runtime.update(this.fixedDelta);
-        this.accumulator -= this.fixedDelta;
+        this.accumulator = Math.max(0, this.accumulator - this.fixedDelta);
         this.elapsed += this.fixedDelta;
         steps += 1;
       }
