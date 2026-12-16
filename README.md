@@ -1,45 +1,50 @@
 # NEXUS ENGINE — POWERED BY PIXBLIX
 
-NEXUS ENGINE is an extensible game-development project. POWERED BY PIXBLIX is the permanent product attribution.
+NEXUS ENGINE is an early-access game-engine foundation and editor prototype. POWERED BY PIXBLIX is the permanent product attribution.
 
-> Status: Installable web-editor foundation. This is not yet a complete universal game engine or native Android/Windows release.
+## Verified status (2026-12-16)
+- Vercel production deployment: READY at https://nexus-engine-pixblix.vercel.app/.
+- Web CI: the recorded type-check, tests and production build passed.
+- Android: GitHub Actions produced a debug-signed APK for sideload testing; it is not a Play Store release build.
+- Windows: GitHub Actions produced an x64 NSIS installer; physical Windows installation QA and code signing remain outstanding.
+- Latest Vercel runtime-error check: no errors found in the selected seven-day window. This is not a substitute for device and gameplay QA.
 
-## Implemented
-- React, TypeScript and Vite editor shell.
-- Interactive Three.js 3D viewport with orbit controls.
-- Scene hierarchy, primitive creation and transform inspector.
-- Local project save/load and JSON import/export.
-- Basic preview mode.
-- Google verification and SEO/social metadata.
-- Progressive Web App manifest, service worker and offline app-shell caching.
-- Installable on supported browsers as a web app (PWA).
+## Implemented foundation
+- React, TypeScript, Vite and Three.js editor with a 3D viewport, grid, lighting and orbit controls.
+- Scene hierarchy, cube/sphere/plane creation, object selection, transform and color inspection.
+- Local browser project saving and JSON import/export.
+- Basic Play Test movement prototype with keyboard movement, jump and camera follow.
+- Engine core with entities, components, scenes and a frame-driven runtime.
+- Prototype physics: gravity, forces, damping, ground contact and basic axis-aligned box contacts. Not a complete rigid-body solver.
+- Starter script editor; not a full scripting runtime or debugger.
+- PWA manifest, service worker, install prompt and basic SEO/social metadata.
 
-## Install on Android
-1. Open the deployed HTTPS website in Chrome.
-2. Wait for the page to finish loading once while online.
-3. Open Chrome's menu and choose **Install app** or **Add to Home screen** (the wording depends on Chrome version).
-4. Launch NEXUS ENGINE from the home screen. The app shell can reopen offline after it has been cached; browser storage remains local to that device.
+## Not production-complete
+- Complete standalone game runtime and editor-to-game export pipeline.
+- Full 2D engine and complete 3D workflows.
+- Production-grade physics, collision layers, triggers and solver validation.
+- Complete scripting runtime, debugger and safe script isolation.
+- Asset import/management for models, textures, sprites, audio and fonts.
+- Animation, audio, input-action mapping and gameplay UI systems.
+- Reproducible Web, Android and Windows game export from inside the editor.
+- Android release signing/AAB, Windows code signing and physical-device QA.
+- Multiplayer, cloud project sync, collaboration and AI/MCP bridge.
+- Plugin sandbox permissions, performance profiling, accessibility and expanded security review.
 
-PWA installation is not an APK. A signed Android APK/AAB and a Windows installer have not been built in this repository yet.
+## Install the web app
+Open the HTTPS site in a supported browser, let it load once online, then use Install app or Add to Home screen when offered. Offline caching currently covers the app shell, not a complete offline asset pipeline. PWA installation is separate from the Android APK.
 
 ## Run locally
-Requires Node.js 24+ and npm.
+Requires a compatible Node.js version and npm.
+
     npm install
     npm run dev
-
-## Verify
     npm run typecheck
     npm test
     npm run build
 
-## Known limitations
-AI/MCP provider connections, native Android APK/AAB export, Windows packaging, full runtime isolation, physics, animation, audio, multiplayer, plugin sandboxing, cloud collaboration and a complete production game-runtime are not implemented. Browser storage is a development convenience, not a cloud-synced project filesystem. PWA offline mode caches the web application shell and is not a full offline asset pipeline.
+## Artifact notes
+The Android workflow currently produces a debug-signed APK. A Play Store release requires a separately configured and securely signed release build. The Windows workflow produces an unsigned installer; publisher signing and installation QA remain outstanding. Workflow success does not establish store or enterprise release readiness.
 
-
-## Installable builds
-
-- **Android APK:** GitHub Actions workflow `NEXUS ENGINE Android APK` builds a sideloadable debug APK. Download it from the successful workflow run's Artifacts section.
-- **Windows installer:** GitHub Actions workflow `NEXUS ENGINE Windows Installer` builds an x64 NSIS installer (`.exe`). Download it from the successful workflow run's Artifacts section.
-- **Web/PWA:** the Vercel deployment remains available for browser installation.
-
-The Android debug APK is for direct testing/installation; a Play Store release requires a separately signed release build and signing credentials. The Windows installer is built on a Windows runner. These artifacts are not considered ready until their respective workflows complete successfully.
+## Project data
+Projects are stored locally in the browser unless exported as a .nexus.json file. There is no cloud-synced project filesystem in this version. Do not store secrets in project files.
