@@ -113,7 +113,7 @@ export default function App(){
    }catch(error){console.error("NEXUS saved model loading failed:",error);}
   })();
   return()=>{active=false;window.removeEventListener("nexus:asset-imported",importListener);};
- },[]);
+ },[project.scene.objects,selectedId,playing,gridVisible,viewportColor]);
  const update=(patch:Partial<SceneObject>)=>{if(!selected)return;setProject(p=>({...p,updatedAt:new Date().toISOString(),scene:{objects:p.scene.objects.map(o=>o.id===selected.id?{...o,...patch}:o)}}));setSaved(false);};
  const add=(kind:PrimitiveKind)=>{const item=createObject(kind,project.scene.objects.length+1);setProject(p=>({...p,updatedAt:new Date().toISOString(),scene:{objects:[...p.scene.objects,item]}}));setSelectedId(item.id);setSaved(false);setNotice(`${item.name} added`);};
  const undo=()=>{const previous=undoStackRef.current.pop();if(!previous){setNotice("Nothing to undo");return;}redoStackRef.current.push(project);setCanRedo(true);setCanUndo(undoStackRef.current.length>0);skipHistoryRef.current=true;previousProjectRef.current=previous;setProject(previous);setSelectedId(previous.scene.objects.some(o=>o.id===selectedId)?selectedId:previous.scene.objects[0]?.id??null);setSaved(false);setNotice("Undo completed");};
