@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { validateProject, type NexusProject } from "../scene";
 
 const LIBRARY_KEY = "nexus-engine-project-library-v1";
@@ -23,11 +23,6 @@ export function saveProjectToLibrary(project: NexusProject): void {
 export function ProjectLibrary({ project, onLoad, onClose }: { project: NexusProject; onLoad: (project: NexusProject) => void; onClose: () => void }) {
   const [records, setRecords] = useState<ProjectRecord[]>(() => readLibrary());
   const [message, setMessage] = useState("Choose a saved project to open.");
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
   const saveCurrent = () => { try { saveProjectToLibrary(project); setRecords(readLibrary()); setMessage("Current project saved to the library."); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save project."); } };
   const remove = (id: string) => {
     if (!window.confirm("Delete this saved library copy? This does not affect a project already open in the editor.")) return;
