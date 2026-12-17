@@ -12,6 +12,7 @@ export interface OpenAICompatibleProviderOptions {
 const MAX_MESSAGES = 64;
 const MAX_REQUEST_CHARS = 100_000;
 const MAX_RESPONSE_CHARS = 256_000;
+const MAX_RESPONSE_JSON_CHARS = MAX_RESPONSE_CHARS + 64_000;
 const DEFAULT_TIMEOUT_MS = 45_000;
 
 /**
@@ -53,6 +54,9 @@ export class OpenAICompatibleProvider implements AIProvider {
       throw new Error("At least one AI message is required.");
     }
     if (request.messages.length > MAX_MESSAGES) throw new Error(`AI request exceeds the ${MAX_MESSAGES}-message limit.`);
+    if (request.projectContext !== undefined && typeof request.projectContext !== "string") {
+      throw new Error("AI project context must be text.");
+    }
     let totalChars = 0;
     const messages = request.messages.map((message) => {
       if (!message || !["system", "user", "assistant"].includes(message.role) || typeof message.content !== "string") {
@@ -82,7 +86,11 @@ export class OpenAICompatibleProvider implements AIProvider {
         const statusText = response.statusText.slice(0, 120);
         throw new Error(`AI provider returned HTTP ${response.status}${statusText ? ` ${statusText}` : ""}.`);
       }
-      const payload: unknown = await response.json();
+      const responseText = await response.text();
+      if (responseText.length > MAX_RESPONSE_JSON_CHARS) throw new Error("AI provider response exceeds the supported size limit.");
+      let payload: unknown;
+      try { payload = JSON.parse(responseText); }
+      catch { throw new Error("AI provider returned invalid JSON."); }
       if (!payload || typeof payload !== "object") throw new Error("AI provider returned an invalid response.");
       const choices = (payload as { choices?: unknown }).choices;
       if (!Array.isArray(choices) || !choices[0] || typeof choices[0] !== "object") {
