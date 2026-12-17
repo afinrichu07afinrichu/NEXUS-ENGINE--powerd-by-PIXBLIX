@@ -8,6 +8,7 @@ import { CloudProjectPanel } from "./engine/cloud/CloudProjectPanel";
 import { ProjectLibrary, saveProjectToLibrary } from "./components/ProjectLibrary";
 import { GameRuntime, createRuntimeBody, FixedStepClock } from "./engine/runtime/GameRuntime";
 import { AssetManager } from "./engine/assets/AssetManager";
+import { executeProjectScripts } from "./engine/scripting/ProjectScriptRunner";
 
 const STORAGE_KEY="nexus-engine-project-v1";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
@@ -55,6 +56,7 @@ export default function App(){
   const physics=new GameRuntime({groundY:floorTop});const physicsClock=new FixedStepClock();let jumpQueued=false;const held=new Set<string>();
   let playerBody:ReturnType<typeof createRuntimeBody>|null=null;
   project.scene.objects.forEach(object=>{const mesh=meshes.get(object.id);if(!mesh)return;const isPlayer=mesh===player;const halfExtents:[number,number,number]=object.kind==="plane"?[Math.max(.05,Math.abs(mesh.scale.x)/2),Math.max(.02,.04*Math.abs(mesh.scale.y)),Math.max(.05,Math.abs(mesh.scale.z)/2)]:[(object.kind==="sphere"?.65:.5)*Math.abs(mesh.scale.x),(object.kind==="sphere"?.65:.5)*Math.abs(mesh.scale.y),(object.kind==="sphere"?.65:.5)*Math.abs(mesh.scale.z)];const body=createRuntimeBody(object.id,[mesh.position.x,mesh.position.y,mesh.position.z],halfExtents,!isPlayer);physics.addBody(body);if(isPlayer)playerBody=body;});
+  if(playing&&project.scripts?.length){const results=executeProjectScripts(project,physics);const failures=results.filter(result=>!result.ok);if(failures.length)console.warn("NEXUS project script errors:",failures);}
   const onKeyDown=(event:KeyboardEvent)=>{const keyName=event.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(keyName))event.preventDefault();if(keyName===" "&&!held.has(" "))jumpQueued=true;held.add(keyName);if(keyName==="escape"&&playing)setPlaying(false);};
   const onKeyUp=(event:KeyboardEvent)=>held.delete(event.key.toLowerCase());
   if(playing){window.addEventListener("keydown",onKeyDown);window.addEventListener("keyup",onKeyUp);}
