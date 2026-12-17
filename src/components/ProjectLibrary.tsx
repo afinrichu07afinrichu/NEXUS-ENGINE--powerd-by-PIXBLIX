@@ -34,7 +34,7 @@ export function ProjectLibrary({ project, onLoad, onClose }: { project: NexusPro
     const next = records.filter(record => record.id !== id);
     localStorage.setItem(LIBRARY_KEY, JSON.stringify(next)); setRecords(next); setMessage("Library copy deleted.");
   };
-  return <div className="settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return createPortal(<div className="settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="settings-dialog" role="dialog" aria-modal="true" aria-label="Project library" data-testid="project-library-dialog">
       <header><div><strong>PROJECT LIBRARY</strong><small>Projects saved in this browser</small></div><button className="tiny" onClick={onClose} aria-label="Close project library">×</button></header>
       <div className="settings-content" style={{ display: "grid", gap: 9 }}><button type="button" onClick={saveCurrent}>Save current project to library</button>
@@ -49,5 +49,5 @@ export function ProjectLibrary({ project, onLoad, onClose }: { project: NexusPro
       </div>
       <footer><span role="status">{message}</span><button className="settings-done" onClick={onClose}>Done</button></footer>
     </section>
-  </div>;
+  </div>, document.body);
 }
