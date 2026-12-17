@@ -21,9 +21,9 @@ export function saveProjectToLibrary(project: NexusProject): void {
   localStorage.setItem(LIBRARY_KEY, JSON.stringify(records.slice(0, 100)));
 }
 export function ProjectLibrary({ project, onLoad, onClose }: { project: NexusProject; onLoad: (project: NexusProject) => void; onClose: () => void }) {
-  const [records, setRecords] = useState<ProjectRecord[]>([]);
+  const [records, setRecords] = useState<ProjectRecord[]>(() => readLibrary());
   const [message, setMessage] = useState("Choose a saved project to open.");
-  useEffect(() => { setRecords(readLibrary()); }, []);
+  useEffect(() => {\n    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };\n    window.addEventListener("keydown", onKeyDown);\n    return () => window.removeEventListener("keydown", onKeyDown);\n  }, [onClose]);
   const saveCurrent = () => { try { saveProjectToLibrary(project); setRecords(readLibrary()); setMessage("Current project saved to the library."); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save project."); } };
   const remove = (id: string) => {
     if (!window.confirm("Delete this saved library copy? This does not affect a project already open in the editor.")) return;
@@ -31,9 +31,9 @@ export function ProjectLibrary({ project, onLoad, onClose }: { project: NexusPro
     localStorage.setItem(LIBRARY_KEY, JSON.stringify(next)); setRecords(next); setMessage("Library copy deleted.");
   };
   return <div className="settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="settings-dialog" role="dialog" aria-modal="true" aria-label="Open project library">
+    <section className="settings-dialog" role="dialog" aria-modal="true" aria-label="Project library" data-testid="project-library-dialog">
       <header><div><strong>PROJECT LIBRARY</strong><small>Projects saved in this browser</small></div><button className="tiny" onClick={onClose} aria-label="Close project library">×</button></header>
-      <div className="settings-content" style={{ display: "grid", gap: 9 }}><button onClick={saveCurrent}>Save current project to library</button>
+      <div className="settings-content" style={{ display: "grid", gap: 9 }}><button type="button" onClick={saveCurrent}>Save current project to library</button>
         {records.length === 0 ? <p>No library projects yet. Use “Save to Library” to keep a named copy here.</p> :
           records.map(record => <div key={record.id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <button style={{ flex: 1, textAlign: "left", whiteSpace: "normal" }} onClick={() => {
