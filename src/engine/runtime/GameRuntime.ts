@@ -40,7 +40,15 @@ export function createRuntimeBody(
       halfExtents.some(value => value <= 0)) {
     throw new Error("Invalid runtime body definition");
   }
-  return { id, position: [...position], velocity: [0, 0, 0], halfExtents: [...halfExtents], mass: isStatic ? Infinity : 1, isStatic, grounded: false };
+  return {
+    id,
+    position: [...position],
+    velocity: [0, 0, 0],
+    halfExtents: [...halfExtents],
+    mass: isStatic ? Infinity : 1,
+    isStatic,
+    grounded: false,
+  };
 }
 
 /** Fixed-step accumulator prevents physics from changing with display refresh rate. */
@@ -51,6 +59,7 @@ export class FixedStepClock {
       throw new Error("Invalid fixed-step clock configuration");
     }
   }
+
   advance(frameDelta: number, step: (delta: number) => void): number {
     if (!Number.isFinite(frameDelta) || frameDelta < 0) return 0;
     this.accumulator += Math.min(frameDelta, this.delta * this.maxSubSteps);
@@ -62,66 +71,154 @@ export class FixedStepClock {
     }
     return steps;
   }
-  reset(): void { this.accumulator = 0; }
+
+  reset(): void {
+    this.accumulator = 0;
+  }
 }
 
-function overlaps(a: RuntimeBody, b: RuntimeBody): boolean {
-  return Math.abs(a.position[0] - b.position[0]) < a.halfExtents[0] + b.halfExtents[0] &&
-    Math.abs(a.position[1] - b.position[1]) < a.halfExtents[1] + b.halfExtents[1] &&
-    Math.abs(a.position[2] - b.position[2]) < a.halfExtents[2] + b.halfExtents[2];
+function overlapsAxis(a: RuntimeBody, b: RuntimeBody, axis: 0 | 1 | 2): boolean {
+  return Math.abs(a.position[axis] - b.position[axis]) <
+    a.halfExtents[axis] + b.halfExtents[axis];
 }
 
-/** Small deterministic AABB physics world for prototype gameplay and editor Play mode. */
+function overlapsOtherAxes(
+  a: RuntimeBody,
+  b: RuntimeBody,
+  axis: 0 | 1 | 2,
+): boolean {
+  const otherAxes = ([0, 1, 2] as const).filter(value => value !== axis);
+  return otherAxes.every(value => overlapsAxis(a, b, value));
+}
+
+/**
+ * Deterministic AABB character-physics foundation.
+ * Resolves static obstacles independently on X, Z and Y to support walls,
+ * floors/platforms and ceilings. This is not a general rigid-body solver.
+ */
 export class GameRuntime {
   private readonly bodies = new Map<string, RuntimeBody>();
   readonly config: RuntimeConfig;
+
   constructor(config: Partial<RuntimeConfig> = {}) {
     this.config = { ...DEFAULT_RUNTIME_CONFIG, ...config };
-    if (this.config.gravity < 0 || this.config.fixedDelta <= 0 || this.config.maxSubSteps < 1) {
+    if (!Number.isFinite(this.config.gravity) || this.config.gravity < 0 ||
+        !Number.isFinite(this.config.fixedDelta) || this.config.fixedDelta <= 0 ||
+        !Number.isInteger(this.config.maxSubSteps) || this.config.maxSubSteps < 1 ||
+        !Number.isFinite(this.config.groundY)) {
       throw new Error("Invalid runtime configuration");
     }
   }
+
   addBody(body: RuntimeBody): void {
     if (this.bodies.has(body.id)) throw new Error(`Runtime body already exists: ${body.id}`);
     this.bodies.set(body.id, body);
   }
-  removeBody(id: string): void { this.bodies.delete(id); }
-  getBody(id: string): RuntimeBody | undefined { return this.bodies.get(id); }
-  listBodies(): RuntimeBody[] { return [...this.bodies.values()]; }
+
+  removeBody(id: string): void {
+    this.bodies.delete(id);
+  }
+
+  getBody(id: string): RuntimeBody | undefined {
+    return this.bodies.get(id);
+  }
+
+  listBodies(): RuntimeBody[] {
+    return [...this.bodies.values()];
+  }
 
   step(delta: number, input: RuntimeInput = {}): void {
-    if (!Number.isFinite(delta) || delta <= 0 || delta > 0.1) throw new Error("Physics delta must be between 0 and 0.1 seconds");
-    const actors = [...this.bodies.values()].filter(body => !body.isStatic);
-    for (const body of actors) {
-      const moveX = Math.max(-1, Math.min(1, input.moveX ?? 0));
-      const moveZ = Math.max(-1, Math.min(1, input.moveZ ?? 0));
-      const magnitude = Math.hypot(moveX, moveZ) || 1;
+    if (!Number.isFinite(delta) || delta <= 0 || delta > 0.1) {
+      throw new Error("Physics delta must be between 0 and 0.1 seconds");
+    }
+
+    const rawMoveX = input.moveX ?? 0;
+    const rawMoveZ = input.moveZ ?? 0;
+    const moveX = Number.isFinite(rawMoveX) ? Math.max(-1, Math.min(1, rawMoveX)) : 0;
+    const moveZ = Number.isFinite(rawMoveZ) ? Math.max(-1, Math.min(1, rawMoveZ)) : 0;
+    const magnitude = Math.hypot(moveX, moveZ) || 1;
+    const obstacles = [...this.bodies.values()].filter(body => body.isStatic);
+
+    for (const body of this.bodies.values()) {
+      if (body.isStatic) continue;
+
       body.velocity[0] = (moveX / magnitude) * 4.5;
       body.velocity[2] = (moveZ / magnitude) * 4.5;
       if (input.jump && body.grounded) {
         body.velocity[1] = 7;
         body.grounded = false;
       }
-      body.velocity[1] -= this.config.gravity * delta;
+
+      // Resolve horizontal movement against static walls before vertical motion.
+      const previousX = body.position[0];
       body.position[0] += body.velocity[0] * delta;
-      body.position[1] += body.velocity[1] * delta;
+      if (body.velocity[0] !== 0) {
+        for (const obstacle of obstacles) {
+          if (!overlapsOtherAxes(body, obstacle, 0) || !overlapsAxis(body, obstacle, 0)) continue;
+          const combined = body.halfExtents[0] + obstacle.halfExtents[0];
+          body.position[0] = body.velocity[0] > 0
+            ? obstacle.position[0] - combined
+            : obstacle.position[0] + combined;
+          body.velocity[0] = 0;
+          break;
+        }
+      }
+
+      const previousZ = body.position[2];
       body.position[2] += body.velocity[2] * delta;
+      if (body.velocity[2] !== 0) {
+        for (const obstacle of obstacles) {
+          if (!overlapsOtherAxes(body, obstacle, 2) || !overlapsAxis(body, obstacle, 2)) continue;
+          const combined = body.halfExtents[2] + obstacle.halfExtents[2];
+          body.position[2] = body.velocity[2] > 0
+            ? obstacle.position[2] - combined
+            : obstacle.position[2] + combined;
+          body.velocity[2] = 0;
+          break;
+        }
+      }
+
+      const previousY = body.position[1];
+      body.velocity[1] -= this.config.gravity * delta;
+      body.position[1] += body.velocity[1] * delta;
       body.grounded = false;
-      const floor = this.config.groundY + body.halfExtents[1];
-      if (body.position[1] <= floor) {
-        body.position[1] = floor;
+
+      const groundTop = this.config.groundY;
+      if (body.velocity[1] <= 0 && previousY - body.halfExtents[1] >= groundTop - 1e-6 &&
+          body.position[1] - body.halfExtents[1] <= groundTop) {
+        body.position[1] = groundTop + body.halfExtents[1];
+        body.velocity[1] = 0;
+        body.grounded = true;
+      } else if (body.position[1] - body.halfExtents[1] < groundTop) {
+        body.position[1] = groundTop + body.halfExtents[1];
         body.velocity[1] = 0;
         body.grounded = true;
       }
-      for (const obstacle of this.bodies.values()) {
-        if (obstacle === body || !obstacle.isStatic || !overlaps(body, obstacle)) continue;
-        const penetration = body.halfExtents[1] + obstacle.halfExtents[1] - Math.abs(body.position[1] - obstacle.position[1]);
-        if (penetration > 0 && body.velocity[1] <= 0 && body.position[1] >= obstacle.position[1]) {
-          body.position[1] += penetration;
+
+      for (const obstacle of obstacles) {
+        if (!overlapsOtherAxes(body, obstacle, 1)) continue;
+        const obstacleBottom = obstacle.position[1] - obstacle.halfExtents[1];
+        const obstacleTop = obstacle.position[1] + obstacle.halfExtents[1];
+        const bodyBottomBefore = previousY - body.halfExtents[1];
+        const bodyTopBefore = previousY + body.halfExtents[1];
+        const bodyBottomNow = body.position[1] - body.halfExtents[1];
+        const bodyTopNow = body.position[1] + body.halfExtents[1];
+
+        if (body.velocity[1] <= 0 && bodyBottomBefore >= obstacleTop - 1e-6 &&
+            bodyBottomNow <= obstacleTop) {
+          body.position[1] = obstacleTop + body.halfExtents[1];
           body.velocity[1] = 0;
           body.grounded = true;
+        } else if (body.velocity[1] > 0 && bodyTopBefore <= obstacleBottom + 1e-6 &&
+            bodyTopNow >= obstacleBottom) {
+          body.position[1] = obstacleBottom - body.halfExtents[1];
+          body.velocity[1] = 0;
         }
       }
+
+      // Keep references explicit for future swept-volume improvements.
+      void previousX;
+      void previousZ;
     }
   }
 }
