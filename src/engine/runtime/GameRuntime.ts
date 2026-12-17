@@ -91,6 +91,32 @@ function overlapsOtherAxes(
   return otherAxes.every(value => overlapsAxis(a, b, value));
 }
 
+/** Swept horizontal AABB check prevents fast actors passing through thin walls. */
+function resolveSweptHorizontal(
+  body: RuntimeBody,
+  obstacle: RuntimeBody,
+  axis: 0 | 2,
+  previous: number,
+): boolean {
+  if (!overlapsOtherAxes(body, obstacle, axis)) return false;
+  const half = body.halfExtents[axis];
+  const obstacleMin = obstacle.position[axis] - obstacle.halfExtents[axis];
+  const obstacleMax = obstacle.position[axis] + obstacle.halfExtents[axis];
+  const current = body.position[axis];
+  const movingPositive = current > previous;
+  const movingNegative = current < previous;
+
+  if (movingPositive && previous + half <= obstacleMin && current + half >= obstacleMin) {
+    body.position[axis] = obstacleMin - half;
+    return true;
+  }
+  if (movingNegative && previous - half >= obstacleMax && current - half <= obstacleMax) {
+    body.position[axis] = obstacleMax + half;
+    return true;
+  }
+  return false;
+}
+
 /**
  * Deterministic AABB character-physics foundation.
  * Resolves static obstacles independently on X, Z and Y to support walls,
@@ -154,13 +180,10 @@ export class GameRuntime {
       body.position[0] += body.velocity[0] * delta;
       if (body.velocity[0] !== 0) {
         for (const obstacle of obstacles) {
-          if (!overlapsOtherAxes(body, obstacle, 0) || !overlapsAxis(body, obstacle, 0)) continue;
-          const combined = body.halfExtents[0] + obstacle.halfExtents[0];
-          body.position[0] = body.velocity[0] > 0
-            ? obstacle.position[0] - combined
-            : obstacle.position[0] + combined;
-          body.velocity[0] = 0;
-          break;
+          if (resolveSweptHorizontal(body, obstacle, 0, previousX)) {
+            body.velocity[0] = 0;
+            break;
+          }
         }
       }
 
@@ -168,13 +191,10 @@ export class GameRuntime {
       body.position[2] += body.velocity[2] * delta;
       if (body.velocity[2] !== 0) {
         for (const obstacle of obstacles) {
-          if (!overlapsOtherAxes(body, obstacle, 2) || !overlapsAxis(body, obstacle, 2)) continue;
-          const combined = body.halfExtents[2] + obstacle.halfExtents[2];
-          body.position[2] = body.velocity[2] > 0
-            ? obstacle.position[2] - combined
-            : obstacle.position[2] + combined;
-          body.velocity[2] = 0;
-          break;
+          if (resolveSweptHorizontal(body, obstacle, 2, previousZ)) {
+            body.velocity[2] = 0;
+            break;
+          }
         }
       }
 
@@ -216,9 +236,6 @@ export class GameRuntime {
         }
       }
 
-      // Keep references explicit for future swept-volume improvements.
-      void previousX;
-      void previousZ;
     }
   }
 }
