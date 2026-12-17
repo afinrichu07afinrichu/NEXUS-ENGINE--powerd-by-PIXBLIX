@@ -9,3 +9,4 @@ export * from "./physics/PhysicsWorld";
 export * from "./game/GameLogic";
 export * from "./scripting/ScriptRuntime";
 export * from "./ai/AIProvider";
+export * from "./ai/OpenAICompatibleProvider";
