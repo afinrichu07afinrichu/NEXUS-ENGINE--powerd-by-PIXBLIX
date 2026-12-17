@@ -16,6 +16,7 @@ import { executeProjectScripts } from "./engine/scripting/ProjectScriptRunner";
 
 const STORAGE_KEY="nexus-engine-project-v1";
 async function addImportedModel(scene:THREE.Scene,file:File):Promise<void>{
+ if(scene.children.some(child=>child.name===file.name))return;
  const extension=file.name.split(".").pop()?.toLowerCase();
  let object:THREE.Object3D;
  if(extension==="glb"||extension==="gltf"){
@@ -35,7 +36,7 @@ async function addImportedModel(scene:THREE.Scene,file:File):Promise<void>{
   const largest=Math.max(size.x,size.y,size.z);
   if(Number.isFinite(largest)&&largest>0)object.scale.multiplyScalar(2/largest);
   const center=bounds.getCenter(new THREE.Vector3());
-  object.position.sub(center.multiplyScalar(object.scale.x));
+  object.position.sub(center);
  }
  scene.add(object);
 }
