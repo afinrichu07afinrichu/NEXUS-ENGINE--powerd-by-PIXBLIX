@@ -4,7 +4,8 @@ import { ScriptRuntime } from "./ScriptRuntime";
 
 interface ScriptEditorProps {
   initialPosition: [number, number, number];
-  onApply: (position: [number, number, number]) => void;
+  initialSource?: string;
+  onApply: (position: [number, number, number], source: string) => void;
   onClose: () => void;
 }
 
@@ -13,8 +14,8 @@ log("Level started");
 move(0, 1, 0);
 setVelocity(0, 0, 0);`;
 
-export function ScriptEditor({ initialPosition, onApply, onClose }: ScriptEditorProps) {
-  const [source, setSource] = useState(starter);
+export function ScriptEditor({ initialPosition, initialSource, onApply, onClose }: ScriptEditorProps) {
+  const [source, setSource] = useState(initialSource ?? starter);
   const [output, setOutput] = useState<string[]>(["Ready. Commands: log, move, setPosition, setVelocity."]);
   const [error, setError] = useState("");
   const run = () => {
@@ -23,7 +24,7 @@ export function ScriptEditor({ initialPosition, onApply, onClose }: ScriptEditor
     const result = new ScriptRuntime().execute(source, { position, velocity });
     setOutput(result.logs.length ? result.logs : [result.ok ? "Script completed." : "Script failed."]);
     setError(result.error ?? "");
-    if (result.ok) onApply(position.toArray() as [number, number, number]);
+    if (result.ok) onApply(position.toArray() as [number, number, number], source);
   };
   return <div role="dialog" aria-modal="true" aria-label="NEXUS Script Editor" style={{position:"fixed",inset:0,zIndex:50,background:"rgba(2,6,16,.82)",display:"grid",placeItems:"center",padding:16}}>
     <section style={{width:"min(860px,100%)",background:"#101a2b",border:"1px solid #29415f",borderRadius:14,overflow:"hidden",color:"#e8f0ff",boxShadow:"0 20px 70px #0009"}}>

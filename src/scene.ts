@@ -1,9 +1,12 @@
 export type PrimitiveKind = "box" | "sphere" | "plane";
 export interface SceneObject { id:string; name:string; kind:PrimitiveKind; position:[number,number,number]; rotation:[number,number,number]; scale:[number,number,number]; color:string; }
-export interface NexusProject { formatVersion:1; name:string; createdAt:string; updatedAt:string; scene:{objects:SceneObject[]}; }
+export interface ProjectScript { objectId: string; source: string; enabled: boolean; }
+export interface NexusProject { formatVersion:1; name:string; createdAt:string; updatedAt:string; scene:{objects:SceneObject[]}; scripts?: ProjectScript[]; }
 
 const MAX_PROJECT_NAME_LENGTH = 120;
 const MAX_OBJECTS = 10_000;
+const MAX_SCRIPTS = 1_000;
+const MAX_SCRIPT_SOURCE_LENGTH = 100_000;
 const MAX_VECTOR_COMPONENT = 1_000_000;
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
@@ -40,7 +43,7 @@ export function validateProject(value:unknown):value is NexusProject {
      project.scene.objects.length > MAX_OBJECTS) return false;
 
  const ids = new Set<string>();
- return project.scene.objects.every((item: unknown) => {
+ const validObjects = project.scene.objects.every((item: unknown) => {
   if (!item || typeof item !== "object" || Array.isArray(item)) return false;
   const object = item as Partial<SceneObject>;
   if (typeof object.id !== "string" || object.id.trim().length === 0 || ids.has(object.id) ||
@@ -50,6 +53,19 @@ export function validateProject(value:unknown):value is NexusProject {
       object.scale.some(component => component <= 0) ||
       typeof object.color !== "string" || !COLOR_PATTERN.test(object.color)) return false;
   ids.add(object.id);
+  return true;
+ });
+ if (!validObjects) return false;
+ if (project.scripts === undefined) return true;
+ if (!Array.isArray(project.scripts) || project.scripts.length > MAX_SCRIPTS) return false;
+ const scriptedObjects = new Set<string>();
+ return project.scripts.every((item: unknown) => {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+  const script = item as Partial<ProjectScript>;
+  if (typeof script.objectId !== "string" || !ids.has(script.objectId) ||
+      scriptedObjects.has(script.objectId) || typeof script.source !== "string" ||
+      script.source.length > MAX_SCRIPT_SOURCE_LENGTH || typeof script.enabled !== "boolean") return false;
+  scriptedObjects.add(script.objectId);
   return true;
  });
 }
