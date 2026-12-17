@@ -52,4 +52,19 @@ describe("NEXUS project model",()=>{
   project.scene.objects=Array.from({length:10_001},(_,index)=>createObject("box",index));
   expect(validateProject(project)).toBe(false);
  });
+ it("accepts valid project scripts attached to scene objects",()=>{
+  const project=createProject();
+  project.scripts=[{objectId:project.scene.objects[0].id,source:'log("ready");',enabled:true}];
+  expect(validateProject(project)).toBe(true);
+ });
+ it("rejects scripts for missing objects, duplicate bindings and oversized source",()=>{
+  const project=createProject();
+  const id=project.scene.objects[0].id;
+  project.scripts=[{objectId:"missing",source:"",enabled:true}];
+  expect(validateProject(project)).toBe(false);
+  project.scripts=[{objectId:id,source:"",enabled:true},{objectId:id,source:"",enabled:false}];
+  expect(validateProject(project)).toBe(false);
+  project.scripts=[{objectId:id,source:"x".repeat(100_001),enabled:true}];
+  expect(validateProject(project)).toBe(false);
+ });
 });
