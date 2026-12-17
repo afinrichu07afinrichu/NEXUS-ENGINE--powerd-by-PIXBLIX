@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AIBridge, type AIMessage } from "./AIProvider";
+import { OpenAICompatibleProvider } from "./OpenAICompatibleProvider";
+
+interface AIChatPanelProps {
+  open: boolean;
+  projectContext: string;
+  onClose: () => void;
+}
+
+const SYSTEM_PROMPT = "You are the NEXUS ENGINE development assistant. Help users understand and build game projects. Be accurate, concise, and clearly distinguish verified engine capabilities from features that are not implemented.";
+
+export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps) {
+  const bridgeRef = useRef(new AIBridge());
+  const abortRef = useRef<AbortController | null>(null);
+  const [endpoint, setEndpoint] = useState("https://api.openai.com/v1/chat/completions");
+  const [model, setModel] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [connected, setConnected] = useState(false);
+  const [messages, setMessages] = useState<AIMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("Configure a trusted OpenAI-compatible endpoint to connect.");
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  if (!open) return null;
+
+  const connect = (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      const provider = new OpenAICompatibleProvider({ endpoint, model, apiKey });
+      bridgeRef.current.connect(provider);
+      setConnected(true);
+      setApiKey("");
+      setNotice("Connected. Credentials remain in memory until you disconnect or close this editor.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not configure AI provider.");
+    }
+  };
+
+  const disconnect = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    bridgeRef.current.disconnect();
+    setConnected(false);
+    setBusy(false);
+    setMessages([]);
+    setApiKey("");
+    setNotice("AI provider disconnected. No credentials were saved.");
+  };
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    const content = draft.trim();
+    if (!content || !connected || busy) return;
+    const nextMessages = [...messages, { role: "user" as const, content }];
+    setMessages(nextMessages);
+    setDraft("");
+    setBusy(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      const response = await bridgeRef.current.generate({
+        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...nextMessages],
+        projectContext: projectContext.slice(0, 20_000)
+      }, controller.signal);
+      setMessages(current => [...current, { role: "assistant", content: response.content }]);
+      setNotice(response.model ? `Response from ${response.model}` : "AI response received.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "AI request failed.");
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setBusy(false);
+    }
+  };
+
+  return <div className="ai-dialog-backdrop" role="presentation" onMouseDown={event => {
+    if (event.target === event.currentTarget && !busy) onClose();
+  }}>
+    <section className="ai-dialog" role="dialog" aria-modal="true" aria-label="NEXUS AI Bridge">
+      <header className="ai-dialog-header">
+        <div><strong> NEXUS AI BRIDGE</strong><small>POWERED BY PIXBLIX · PROVIDER CONNECTION</small></div>
+        <button type="button" className="tiny" onClick={onClose} aria-label="Close AI Bridge">×</button>
+      </header>
+      <form className="ai-provider-form" onSubmit={connect}>
+        <label>API-compatible endpoint<input type="url" required value={endpoint} onChange={event => setEndpoint(event.target.value)} disabled={connected}/></label>
+        <label>Model<input required value={model} onChange={event => setModel(event.target.value)} placeholder="Enter the model name" disabled={connected}/></label>
+        <label>API key <span>(optional for local/self-hosted endpoints)</span><input type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={connected ? "Credential held in memory" : "Paste key directly here"} disabled={connected}/></label>
+        <div className="ai-provider-actions">
+          {connected ? <button type="button" onClick={disconnect}>Disconnect</button> : <button type="submit">Connect provider</button>}
+          <span className={connected ? "ai-connected" : "ai-disconnected"}>{connected ? "CONNECTED" : "NOT CONNECTED"}</span>
+        </div>
+      </form>
+      <div className="ai-security-note">Only connect to an endpoint you trust. Your prompts and project context are sent to that provider. The API key is held in memory only and is not written to project files or browser storage.</div>
+      <div className="ai-chat-history" aria-live="polite">
+        {messages.length === 0 && <p className="ai-empty">Connect a provider, then ask about your game project, scene, scripts, or engine workflow.</p>}
+        {messages.map((message, index) => <article key={index} className={`ai-message ${message.role}`}><b>{message.role === "user" ? "YOU" : "NEXUS AI"}</b><p>{message.content}</p></article>)}
+      </div>
+      <form className="ai-chat-form" onSubmit={send}>
+        <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder={connected ? "Ask NEXUS AI…" : "Connect an AI provider first"} rows={2} disabled={!connected || busy} maxLength={8000}/>
+        {busy ? <button type="button" onClick={() => abortRef.current?.abort()}>Stop</button> : <button type="submit" disabled={!connected || !draft.trim()}>Send</button>}
+      </form>
+      <footer className="ai-dialog-footer"><span>{notice}</span><button type="button" onClick={onClose}>Close</button></footer>
+    </section>
+  </div>;
+}
