@@ -4,7 +4,8 @@ import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {Box, CircleHelp, Code2, Copy, Download, FolderOpen, Gamepad2, Grid3X3, Layers3, Lightbulb, Pencil, Play, Plus, Save, Settings2, ShieldCheck, Sparkles, Square, StopCircle, Trash2, X} from "lucide-react";
 import {createObject,createProject,validateProject,type NexusProject,type PrimitiveKind,type SceneObject} from "./scene";
 import { ScriptEditor } from "./engine/scripting/ScriptEditor";
-import { CloudProjectPanel } from "./engine/cloud/CloudProjectPanel";\nimport { ProjectLibrary, saveProjectToLibrary } from "./components/ProjectLibrary";
+import { CloudProjectPanel } from "./engine/cloud/CloudProjectPanel";
+import { ProjectLibrary, saveProjectToLibrary } from "./components/ProjectLibrary";
 
 const STORAGE_KEY="nexus-engine-project-v1";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
@@ -17,7 +18,8 @@ export default function App(){
  const [notice,setNotice]=useState("Editor ready");
  const [installPrompt,setInstallPrompt]=useState<BeforeInstallPromptEvent|null>(null);
  const [isInstalled,setIsInstalled]=useState(false);
- const [settingsOpen,setSettingsOpen]=useState(false);\n const [libraryOpen,setLibraryOpen]=useState(false);
+ const [settingsOpen,setSettingsOpen]=useState(false);
+ const [libraryOpen,setLibraryOpen]=useState(false);
  const [gridVisible,setGridVisible]=useState(()=>localStorage.getItem("nexus-grid-visible")!=="false");
  const [viewportColor,setViewportColor]=useState(()=>localStorage.getItem("nexus-viewport-color")||"#0b1220");
  const [autoSave,setAutoSave]=useState(()=>localStorage.getItem("nexus-auto-save")==="true");
@@ -81,6 +83,7 @@ export default function App(){
   </div>
   <footer className="footer"><span><Code2 size={13}/> NEXUS ENGINE · GAME ENGINE PREVIEW 0.1.1</span><span><button className="run-button" onClick={()=>setScriptEditorOpen(true)}><Code2 size={15}/> Script Editor</button> {playing?<button className="run-button stop" onClick={()=>setPlaying(false)}><StopCircle size={15}/> Stop Preview</button>:<button className="run-button" onClick={()=>setPlaying(true)}><Play size={15}/> Play Test</button>}</span><span><Gamepad2 size={14}/> Web editor foundation</span></footer>
   {settingsOpen&&<div className="settings-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSettingsOpen(false);}}><section className="settings-dialog" role="dialog" aria-modal="true" aria-label="Editor settings"><header><div><strong>EDITOR SETTINGS</strong><small>NEXUS ENGINE preferences</small></div><button className="tiny" onClick={()=>setSettingsOpen(false)} aria-label="Close settings"><X size={18}/></button></header><div className="settings-content"><label className="setting-row"><span><strong>Auto-save project</strong><small>Save local changes automatically on this device</small></span><input type="checkbox" checked={autoSave} onChange={e=>{setAutoSave(e.target.checked);updateSettings("nexus-auto-save",String(e.target.checked));setNotice(e.target.checked?"Auto-save enabled":"Auto-save disabled");}}/></label><label className="setting-row"><span><strong>Show viewport grid</strong><small>Toggle the 3D reference grid</small></span><input type="checkbox" checked={gridVisible} onChange={e=>{setGridVisible(e.target.checked);updateSettings("nexus-grid-visible",String(e.target.checked));}}/></label><label className="setting-row"><span><strong>Viewport background</strong><small>Choose the 3D workspace background</small></span><input type="color" value={viewportColor} onChange={e=>{setViewportColor(e.target.value);updateSettings("nexus-viewport-color",e.target.value);}}/></label><div className="settings-info">Project files are stored locally in this browser. Export a .nexus.json backup regularly. These settings are saved on this device.</div></div><footer><button onClick={()=>{setGridVisible(true);setViewportColor("#0b1220");setAutoSave(false);updateSettings("nexus-grid-visible","true");updateSettings("nexus-viewport-color","#0b1220");updateSettings("nexus-auto-save","false");setNotice("Settings reset to defaults");}}>Reset defaults</button><button className="settings-done" onClick={()=>setSettingsOpen(false)}>Done</button></footer></section></div>}
-  {libraryOpen&&<ProjectLibrary project={project} onLoad={loaded=>{if(!validateProject(loaded)){setNotice("Invalid project format");return;}setProject(loaded);setSelectedId(loaded.scene.objects[0]?.id??null);setSaved(false);setNotice("Project opened from local library");}} onClose={()=>setLibraryOpen(false)}/>}\n  {scriptEditorOpen&&<ScriptEditor initialPosition={selected?.position??[0,0,0]} onApply={position=>{if(selected)update({position});setNotice("Script changes applied to selected object");}} onClose={()=>setScriptEditorOpen(false)}/>}
+  {libraryOpen&&<ProjectLibrary project={project} onLoad={loaded=>{if(!validateProject(loaded)){setNotice("Invalid project format");return;}setProject(loaded);setSelectedId(loaded.scene.objects[0]?.id??null);setSaved(false);setNotice("Project opened from local library");}} onClose={()=>setLibraryOpen(false)}/>}
+  {scriptEditorOpen&&<ScriptEditor initialPosition={selected?.position??[0,0,0]} onApply={position=>{if(selected)update({position});setNotice("Script changes applied to selected object");}} onClose={()=>setScriptEditorOpen(false)}/>}
  </div>;
 }
