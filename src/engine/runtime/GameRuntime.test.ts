@@ -71,7 +71,7 @@ describe("GameRuntime", () => {
     const world = new GameRuntime({ groundY: -100, gravity: 0 });
     const ceiling = createRuntimeBody("ceiling", [0, 2, 0], [2, 0.25, 2], true);
     const actor = createRuntimeBody("actor", [0, 0.5, 0]);
-    actor.velocity[1] = 8;
+    actor.velocity[1] = 50;
     world.addBody(ceiling);
     world.addBody(actor);
     world.step(1 / 60);
