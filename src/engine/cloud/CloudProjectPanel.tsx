@@ -50,6 +50,10 @@ export function CloudProjectPanel({ project, onLoad }: { project: NexusProject; 
     setRows((data ?? []) as CloudRow[]);
   };
 
+  useEffect(() => {
+    if (session?.user) void run(refreshProjects);
+  }, [session?.user.id]);
+
   const saveCloud = () => run(async () => {
     if (!session?.user) throw new Error("Sign in first.");
     if (!validateProject(project)) throw new Error("The current project is invalid and cannot be saved.");
