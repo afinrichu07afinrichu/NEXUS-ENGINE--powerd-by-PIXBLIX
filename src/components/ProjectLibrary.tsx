@@ -24,7 +24,8 @@ export function ProjectLibrary({ project, onLoad, onClose }: { project: NexusPro
   const [records, setRecords] = useState<ProjectRecord[]>([]);
   const [message, setMessage] = useState("Choose a saved project to open.");
   useEffect(() => { setRecords(readLibrary()); }, []);
-  const saveCurrent = () => { try { saveProjectToLibrary(project); setRecords(readLibrary()); setMessage("Current project saved to the library."); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save project."); } };\n  const remove = (id: string) => {
+  const saveCurrent = () => { try { saveProjectToLibrary(project); setRecords(readLibrary()); setMessage("Current project saved to the library."); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save project."); } };
+  const remove = (id: string) => {
     if (!window.confirm("Delete this saved library copy? This does not affect a project already open in the editor.")) return;
     const next = records.filter(record => record.id !== id);
     localStorage.setItem(LIBRARY_KEY, JSON.stringify(next)); setRecords(next); setMessage("Library copy deleted.");
