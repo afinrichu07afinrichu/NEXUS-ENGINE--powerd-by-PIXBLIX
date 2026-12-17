@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { createPortal } from "react-dom";
 import { validateProject, type NexusProject } from "../scene";
 
 const LIBRARY_KEY = "nexus-engine-project-library-v1";
