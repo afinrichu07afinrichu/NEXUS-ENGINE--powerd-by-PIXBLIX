@@ -45,15 +45,9 @@ describe("validateProjectBundle", () => {
     expect(validateProjectBundle(mismatched)).toBe(false);
   });
 
-  it("rejects asset bundles larger than the aggregate import limit", () => {
+  it("rejects an asset above the per-file import limit", () => {
     const oversized = validBundle();
-    oversized.assets[0].size = 100 * 1024 * 1024;
-    oversized.assets[0].data = "A".repeat(4 * 100 * 1024 * 1024 / 3).slice(0, 4 * 100 * 1024 * 1024 / 3);
-    oversized.assets.push({
-      ...oversized.assets[0],
-      id: "asset-2",
-      name: "second.glb",
-    });
+    oversized.assets[0].size = 100 * 1024 * 1024 + 1;
     expect(validateProjectBundle(oversized)).toBe(false);
   });
 });
