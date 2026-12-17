@@ -56,7 +56,7 @@ jobs:
           const file = "android/settings.gradle";
           let source = fs.readFileSync(file, "utf8");
           const mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }';
-          source = source.replace(/repositories\\s*\\{/g, (match) => `${match}\\n        ${mirror}`);
+          source = source.replace(/repositories\s*\{/g, (match) => `${match}\n        ${mirror}`);
           fs.writeFileSync(file, source);
           NODE
       - name: Generate Android launcher icons
