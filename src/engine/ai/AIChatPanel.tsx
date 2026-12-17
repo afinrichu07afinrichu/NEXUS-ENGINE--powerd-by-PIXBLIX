@@ -50,6 +50,8 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
     setNotice("AI provider disconnected. No credentials were saved.");
   };
 
+  const closePanel = () => { disconnect(); onClose(); };
+
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const content = draft.trim();
@@ -76,12 +78,12 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
   };
 
   return <div className="ai-dialog-backdrop" role="presentation" onMouseDown={event => {
-    if (event.target === event.currentTarget && !busy) onClose();
+    if (event.target === event.currentTarget && !busy) closePanel();
   }}>
     <section className="ai-dialog" role="dialog" aria-modal="true" aria-label="NEXUS AI Bridge">
       <header className="ai-dialog-header">
         <div><strong> NEXUS AI BRIDGE</strong><small>POWERED BY PIXBLIX · PROVIDER CONNECTION</small></div>
-        <button type="button" className="tiny" onClick={onClose} aria-label="Close AI Bridge">×</button>
+        <button type="button" className="tiny" onClick={closePanel} aria-label="Close AI Bridge">×</button>
       </header>
       <form className="ai-provider-form" onSubmit={connect}>
         <label>API-compatible endpoint<input type="url" required value={endpoint} onChange={event => setEndpoint(event.target.value)} disabled={connected}/></label>
@@ -101,7 +103,7 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
         <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder={connected ? "Ask NEXUS AI…" : "Connect an AI provider first"} rows={2} disabled={!connected || busy} maxLength={8000}/>
         {busy ? <button type="button" onClick={() => abortRef.current?.abort()}>Stop</button> : <button type="submit" disabled={!connected || !draft.trim()}>Send</button>}
       </form>
-      <footer className="ai-dialog-footer"><span>{notice}</span><button type="button" onClick={onClose}>Close</button></footer>
+      <footer className="ai-dialog-footer"><span>{notice}</span><button type="button" onClick={closePanel}>Close</button></footer>
     </section>
   </div>;
 }
