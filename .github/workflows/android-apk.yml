@@ -48,6 +48,17 @@ jobs:
         run: npm run build
       - name: Create Android project
         run: npx cap add android
+      - name: Add a resilient Maven Central mirror
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const file = "android/settings.gradle";
+          let source = fs.readFileSync(file, "utf8");
+          const mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }';
+          source = source.replace(/repositories\\s*\\{/g, (match) => `${match}\\n        ${mirror}`);
+          fs.writeFileSync(file, source);
+          NODE
       - name: Generate Android launcher icons
         run: npx capacitor-assets generate --android
       - name: Sync Android project
@@ -63,7 +74,7 @@ jobs:
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 30))
+              delay=$((attempt * 90))
               echo "Gradle dependency server may be rate-limiting requests; retrying in ${delay}s."
               sleep "$delay"
             fi
