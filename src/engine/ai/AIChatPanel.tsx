@@ -56,7 +56,7 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
     event.preventDefault();
     const content = draft.trim();
     if (!content || !connected || busy) return;
-    const nextMessages = [...messages, { role: "user" as const, content }];
+    const nextMessages = [...messages, { role: "user" as const, content }].slice(-60);
     setMessages(nextMessages);
     setDraft("");
     setBusy(true);
