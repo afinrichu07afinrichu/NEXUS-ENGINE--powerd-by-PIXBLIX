@@ -1,6 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import * as THREE from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
+import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
+import {OBJLoader} from "three/examples/jsm/loaders/OBJLoader.js";
+import {FBXLoader} from "three/examples/jsm/loaders/FBXLoader.js";
 import {Box, CircleHelp, Code2, Copy, Download, FolderOpen, Gamepad2, Grid3X3, Layers3, Lightbulb, Pencil, Play, Plus, Save, Settings2, ShieldCheck, Sparkles, Square, StopCircle, Trash2, X} from "lucide-react";
 import {createObject,createProject,validateProject,type NexusProject,type PrimitiveKind,type SceneObject} from "./scene";
 import { ScriptEditor } from "./engine/scripting/ScriptEditor";
@@ -8,9 +11,35 @@ import { CloudProjectPanel } from "./engine/cloud/CloudProjectPanel";
 import { ProjectLibrary, saveProjectToLibrary } from "./components/ProjectLibrary";
 import { GameRuntime, createRuntimeBody, FixedStepClock } from "./engine/runtime/GameRuntime";
 import { AssetManager } from "./engine/assets/AssetManager";
+import { AssetStore } from "./engine/assets/AssetStore";
 import { executeProjectScripts } from "./engine/scripting/ProjectScriptRunner";
 
 const STORAGE_KEY="nexus-engine-project-v1";
+async function addImportedModel(scene:THREE.Scene,file:File):Promise<void>{
+ if(scene.children.some(child=>child.name===file.name))return;
+ const extension=file.name.split(".").pop()?.toLowerCase();
+ let object:THREE.Object3D;
+ if(extension==="glb"||extension==="gltf"){
+  const buffer=await file.arrayBuffer();
+  const result=await new GLTFLoader().parseAsync(buffer,"");
+  object=result.scene;
+ }else if(extension==="obj"){
+  object=new OBJLoader().parse(await file.text());
+ }else if(extension==="fbx"){
+  object=new FBXLoader().parse(await file.arrayBuffer(),"");
+ }else{return;}
+ object.name=file.name;
+ object.traverse(child=>{if(child instanceof THREE.Mesh){child.castShadow=true;child.receiveShadow=true;}});
+ const bounds=new THREE.Box3().setFromObject(object);
+ if(!bounds.isEmpty()){
+  const size=bounds.getSize(new THREE.Vector3());
+  const largest=Math.max(size.x,size.y,size.z);
+  if(Number.isFinite(largest)&&largest>0)object.scale.multiplyScalar(2/largest);
+  const center=bounds.getCenter(new THREE.Vector3());
+  object.position.sub(center);
+ }
+ scene.add(object);
+}
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 export default function App(){
  const [project,setProject]=useState<NexusProject>(()=>{try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const parsed=JSON.parse(raw);if(validateProject(parsed))return parsed;}}catch{}return createProject();});
@@ -28,6 +57,7 @@ export default function App(){
  const [viewportColor,setViewportColor]=useState(()=>localStorage.getItem("nexus-viewport-color")||"#0b1220");
  const [autoSave,setAutoSave]=useState(()=>localStorage.getItem("nexus-auto-save")==="true");
  const mountRef=useRef<HTMLDivElement>(null);
+ const sceneRef=useRef<THREE.Scene|null>(null);
  const previousProjectRef=useRef<NexusProject|null>(null);
  const undoStackRef=useRef<NexusProject[]>([]);
  const redoStackRef=useRef<NexusProject[]>([]);
@@ -40,7 +70,7 @@ export default function App(){
  useEffect(()=>{const previous=previousProjectRef.current;if(!previous){previousProjectRef.current=project;return;}if(skipHistoryRef.current){skipHistoryRef.current=false;previousProjectRef.current=project;setCanUndo(undoStackRef.current.length>0);setCanRedo(redoStackRef.current.length>0);return;}if(previous!==project){undoStackRef.current=[...undoStackRef.current.slice(-99),previous];redoStackRef.current=[];previousProjectRef.current=project;setCanUndo(true);setCanRedo(false);}},[project]);
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
-  const scene=new THREE.Scene();scene.background=new THREE.Color(viewportColor);
+  const scene=new THREE.Scene();sceneRef.current=scene;scene.background=new THREE.Color(viewportColor);
   const camera=new THREE.PerspectiveCamera(55,host.clientWidth/Math.max(host.clientHeight,1),0.1,1000);camera.position.set(6,5,8);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;host.replaceChildren(renderer.domElement);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
@@ -62,7 +92,28 @@ export default function App(){
   if(playing){window.addEventListener("keydown",onKeyDown);window.addEventListener("keyup",onKeyUp);}
   let frame=0;let previousTime=0;const render=(time:number)=>{if(playing&&player&&playerBody&&previousTime){const frameDelta=Math.min(time-previousTime,100)/1000;let moveX=(held.has("d")||held.has("arrowright")?1:0)-(held.has("a")||held.has("arrowleft")?1:0);let moveZ=(held.has("s")||held.has("arrowdown")?1:0)-(held.has("w")||held.has("arrowup")?1:0);physicsClock.advance(frameDelta,delta=>{physics.step(delta,{moveX,moveZ,jump:jumpQueued});jumpQueued=false;});player.position.set(...playerBody.position);controls.target.lerp(player.position,.08);}previousTime=time;controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(render);};frame=requestAnimationFrame(render);
   const resize=()=>{if(!host.isConnected)return;camera.aspect=host.clientWidth/Math.max(host.clientHeight,1);camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);};const observer=new ResizeObserver(resize);observer.observe(host);
-  return()=>{cancelAnimationFrame(frame);window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp);observer.disconnect();controls.dispose();renderer.dispose();meshes.forEach(m=>{m.geometry.dispose();(m.material as THREE.Material).dispose();});host.replaceChildren();};
+  return()=>{if(sceneRef.current===scene)sceneRef.current=null;cancelAnimationFrame(frame);window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp);observer.disconnect();controls.dispose();renderer.dispose();meshes.forEach(m=>{m.geometry.dispose();(m.material as THREE.Material).dispose();});host.replaceChildren();};
+ },[project.scene.objects,selectedId,playing,gridVisible,viewportColor]);
+ useEffect(()=>{
+  let active=true;
+  const store=new AssetStore();
+  const importListener=(event:Event)=>{
+   const file=(event as CustomEvent<{file:File}>).detail?.file;
+   if(file&&sceneRef.current)void addImportedModel(sceneRef.current,file).catch(error=>console.error("NEXUS model import failed:",error));
+  };
+  window.addEventListener("nexus:asset-imported",importListener);
+  void (async()=>{
+   try{
+    const records=await store.list();
+    for(const record of records.filter(item=>item.kind==="model")){
+     const blob=await store.get(record.id);
+     if(!active||!blob)continue;
+     const file=new File([blob],record.name,{type:record.mimeType});
+     if(sceneRef.current)await addImportedModel(sceneRef.current,file);
+    }
+   }catch(error){console.error("NEXUS saved model loading failed:",error);}
+  })();
+  return()=>{active=false;window.removeEventListener("nexus:asset-imported",importListener);};
  },[project.scene.objects,selectedId,playing,gridVisible,viewportColor]);
  const update=(patch:Partial<SceneObject>)=>{if(!selected)return;setProject(p=>({...p,updatedAt:new Date().toISOString(),scene:{objects:p.scene.objects.map(o=>o.id===selected.id?{...o,...patch}:o)}}));setSaved(false);};
  const add=(kind:PrimitiveKind)=>{const item=createObject(kind,project.scene.objects.length+1);setProject(p=>({...p,updatedAt:new Date().toISOString(),scene:{objects:[...p.scene.objects,item]}}));setSelectedId(item.id);setSaved(false);setNotice(`${item.name} added`);};

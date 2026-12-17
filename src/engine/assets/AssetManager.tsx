@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AssetStore, type AssetRecord } from "./AssetStore";
+import { AssetStore, classifyAsset, type AssetRecord } from "./AssetStore";
 
 export function AssetManager() {
   const store = useRef(new AssetStore());
@@ -19,7 +19,12 @@ export function AssetManager() {
     try {
       for (const file of Array.from(files)) await store.current.save(file);
       await refresh();
-      setMessage(`${files.length} asset file(s) imported.`);
+      for (const file of Array.from(files)) {
+        if (classifyAsset(file) === "model") {
+          window.dispatchEvent(new CustomEvent("nexus:asset-imported", { detail: { file } }));
+        }
+      }
+      setMessage(files.length + " asset file(s) imported.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Asset import failed");
     } finally { setBusy(false); }
