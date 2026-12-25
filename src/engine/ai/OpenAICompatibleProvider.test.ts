@@ -24,6 +24,21 @@ describe("OpenAICompatibleProvider", () => {
     expect(JSON.parse(init.body).messages).toEqual([{ role: "user", content: "hello" }]);
   });
 
+  it("includes bounded project context in a standard system message", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: "Context received" } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const provider = new OpenAICompatibleProvider({ endpoint: "https://example.test/chat", model: "m" });
+    await provider.generate({
+      messages: [{ role: "user", content: "What is in this scene?" }],
+      projectContext: "Scene: Main; Objects: Player, Ground"
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.projectContext).toBeUndefined();
+    expect(body.messages[0].role).toBe("system");
+    expect(body.messages[0].content).toContain("Scene: Main; Objects: Player, Ground");
+  });
   it("rejects insecure remote endpoints and accepts local development endpoints", () => {
     expect(() => new OpenAICompatibleProvider({ endpoint: "http://example.test/chat", model: "m" })).toThrow("HTTPS");
     expect(() => new OpenAICompatibleProvider({ endpoint: "http://localhost:3000/chat", model: "m" })).not.toThrow();
