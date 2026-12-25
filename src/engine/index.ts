@@ -3,6 +3,7 @@ export * from "./core/Transform";
 export * from "./core/Entity";
 export * from "./core/Scene";
 export * from "./core/EngineRuntime";
+export * from "./input/InputManager";
 export * from "./physics/PhysicsBody";
 export * from "./physics/BoxCollider";
 export * from "./physics/PhysicsWorld";
