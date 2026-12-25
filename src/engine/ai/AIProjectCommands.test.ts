@@ -46,5 +46,7 @@ describe("AI project commands", () => {
     expect(parseAIProjectActions(valid)).toEqual([{ type: "create_object", kind: "box" }]);
     expect(parseAIProjectActions("ordinary assistant prose")).toBeNull();
     expect(parseAIProjectActions(fence + "nexus-actions\n" + JSON.stringify({ actions: [] }) + "\n" + fence)).toBeNull();
+    expect(parseAIProjectActions(fence + "nexus-actions\n" + JSON.stringify({ actions: [{ type: "create_object", kind: "box" }] }).replaceAll("\\", "") + "\n" + fence)).not.toBeNull();
+    expect(parseAIProjectActions(fence + "nexus-actions\n{invalid json}\n" + fence)).toBeNull();
   });
 });
