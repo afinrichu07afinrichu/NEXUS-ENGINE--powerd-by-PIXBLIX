@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AIBridge, type AIMessage } from "./AIProvider";
 import { OpenAICompatibleProvider } from "./OpenAICompatibleProvider";
+import { parseAIProjectActions } from "./AIProjectCommands";
 
 interface AIChatPanelProps {
   open: boolean;
   projectContext: string;
   onClose: () => void;
+  onApplyActions: (actions: unknown) => void;
 }
 
-const SYSTEM_PROMPT = "You are the NEXUS ENGINE development assistant. Help users understand and build game projects. Be accurate, concise, and clearly distinguish verified engine capabilities from features that are not implemented.";
+const SYSTEM_PROMPT = "You are the NEXUS ENGINE development assistant. Help users create and edit scenes, objects, materials, and scripts. When the user requests an actual project edit, respond with a short explanation and one tagged JSON block using the exact format \x60\x60\x60nexus-actions newline {\"actions\":[...]} newline \x60\x60\x60. Supported commands: create_object(kind box|sphere|plane, optional name, optional position [x,y,z]); rename_object(objectId,name); set_transform(objectId, optional position/rotation/scale vectors); set_material(objectId,color as #RRGGBB); set_script(objectId,source,optional enabled); delete_object(objectId). Use only object IDs present in project context. Do not invent IDs. Scripts are stored as project data and are not executed by this command system. Never claim an edit was applied until the user presses Apply actions. Keep commands within 100 actions and valid project limits.";
 
-export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps) {
+export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: AIChatPanelProps) {
   const bridgeRef = useRef(new AIBridge());
   const abortRef = useRef<AbortController | null>(null);
   const [endpoint, setEndpoint] = useState("https://api.openai.com/v1/chat/completions");
@@ -20,10 +22,10 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
   const [messages, setMessages] = useState<AIMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingActions, setPendingActions] = useState<unknown | null>(null);
   const [notice, setNotice] = useState("Configure a trusted OpenAI-compatible endpoint to connect.");
 
   useEffect(() => () => abortRef.current?.abort(), []);
-
   if (!open) return null;
 
   const connect = (event: FormEvent) => {
@@ -46,10 +48,10 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
     setConnected(false);
     setBusy(false);
     setMessages([]);
+    setPendingActions(null);
     setApiKey("");
     setNotice("AI provider disconnected. No credentials were saved.");
   };
-
   const closePanel = () => { disconnect(); onClose(); };
 
   const send = async (event: FormEvent) => {
@@ -58,6 +60,7 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
     if (!content || !connected || busy) return;
     const nextMessages = [...messages, { role: "user" as const, content }].slice(-60);
     setMessages(nextMessages);
+    setPendingActions(null);
     setDraft("");
     setBusy(true);
     const controller = new AbortController();
@@ -68,7 +71,9 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
         projectContext: projectContext.slice(0, 20_000)
       }, controller.signal);
       setMessages(current => [...current, { role: "assistant", content: response.content }]);
-      setNotice(response.model ? `Response from ${response.model}` : "AI response received.");
+      const actions = parseAIProjectActions(response.content);
+      setPendingActions(actions);
+      setNotice(actions ? "AI proposed project edits. Review the response, then explicitly apply them." : (response.model ? `Response from ${response.model}` : "AI response received."));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "AI request failed.");
     } finally {
@@ -77,12 +82,23 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
     }
   };
 
+  const applyActions = () => {
+    if (pendingActions === null) return;
+    try {
+      onApplyActions(pendingActions);
+      setPendingActions(null);
+      setNotice("AI project actions applied.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "AI actions could not be applied.");
+    }
+  };
+
   return <div className="ai-dialog-backdrop" role="presentation" onMouseDown={event => {
     if (event.target === event.currentTarget && !busy) closePanel();
   }}>
     <section className="ai-dialog" role="dialog" aria-modal="true" aria-label="NEXUS AI Bridge">
       <header className="ai-dialog-header">
-        <div><strong> NEXUS AI BRIDGE</strong><small>POWERED BY PIXBLIX · PROVIDER CONNECTION</small></div>
+        <div><strong> NEXUS AI BRIDGE</strong><small>POWERED BY PIXBLIX · SCENE CONTROL</small></div>
         <button type="button" className="tiny" onClick={closePanel} aria-label="Close AI Bridge">×</button>
       </header>
       <form className="ai-provider-form" onSubmit={connect}>
@@ -94,13 +110,14 @@ export function AIChatPanel({ open, projectContext, onClose }: AIChatPanelProps)
           <span className={connected ? "ai-connected" : "ai-disconnected"}>{connected ? "CONNECTED" : "NOT CONNECTED"}</span>
         </div>
       </form>
-      <div className="ai-security-note">Only connect to an endpoint you trust. Your prompts and project context are sent to that provider. The API key is held in memory only and is not written to project files or browser storage.</div>
+      <div className="ai-security-note">Only connect to an endpoint you trust. Your prompts and project context are sent to that provider. API credentials are held in memory only. AI changes are validated and require your explicit Apply action.</div>
       <div className="ai-chat-history" aria-live="polite">
-        {messages.length === 0 && <p className="ai-empty">Connect a provider, then ask about your game project, scene, scripts, or engine workflow.</p>}
+        {messages.length === 0 && <p className="ai-empty">Connect a provider, then ask NEXUS AI to create or edit scene objects, materials, transforms, and project scripts.</p>}
         {messages.map((message, index) => <article key={index} className={`ai-message ${message.role}`}><b>{message.role === "user" ? "YOU" : "NEXUS AI"}</b><p>{message.content}</p></article>)}
+        {pendingActions !== null && <button type="button" className="ai-open-button" onClick={applyActions}>Apply AI project actions</button>}
       </div>
       <form className="ai-chat-form" onSubmit={send}>
-        <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder={connected ? "Ask NEXUS AI…" : "Connect an AI provider first"} rows={2} disabled={!connected || busy} maxLength={8000}/>
+        <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder={connected ? "Ask NEXUS AI to build or edit your scene…" : "Connect an AI provider first"} rows={2} disabled={!connected || busy} maxLength={8000}/>
         {busy ? <button type="button" onClick={() => abortRef.current?.abort()}>Stop</button> : <button type="submit" disabled={!connected || !draft.trim()}>Send</button>}
       </form>
       <footer className="ai-dialog-footer"><span>{notice}</span><button type="button" onClick={closePanel}>Close</button></footer>
