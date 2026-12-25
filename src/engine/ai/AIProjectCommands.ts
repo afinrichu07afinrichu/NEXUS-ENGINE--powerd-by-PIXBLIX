@@ -113,6 +113,8 @@ export function parseAIProjectActions(content: string): unknown | null {
   if (!match) return null;
   try {
     const parsed: unknown = JSON.parse(match[1]);
-    return record(parsed) && Array.isArray(parsed.actions) ? parsed.actions : null;
+    return record(parsed) && Array.isArray(parsed.actions) && parsed.actions.length > 0 && parsed.actions.length <= MAX_COMMANDS
+      ? parsed.actions
+      : null;
   } catch { return null; }
 }
