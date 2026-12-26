@@ -1,0 +1,115 @@
+name: NEXUS ENGINE Multi-platform Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Existing version tag to package (for example v0.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  web-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+      - name: Package web export
+        run: |
+          cd dist
+          zip -r ../nexus-engine-web.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-engine-web-export
+          path: nexus-engine-web.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  android-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+      - run: npx cap add android
+      - run: npx capacitor-assets generate --android
+      - run: npx cap sync android
+      - name: Build Android debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-engine-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  windows-export:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run desktop:dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-engine-windows-installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  draft-release:
+    needs: [web-export, android-export, windows-export]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+      - name: Create draft GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
+          name: NEXUS ENGINE ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
+          draft: true
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/nexus-engine-web-export/nexus-engine-web.zip
+            release-assets/nexus-engine-android-debug-apk/app-debug.apk
+            release-assets/nexus-engine-windows-installer/*.exe
+          body: |
+            NEXUS ENGINE — POWERED BY PIXBLIX
+
+            This is an automated multi-platform preview release.
+            - Web: static web export
+            - Android: debug APK for device testing only; not Play Store signed
+            - Windows: installer package; not code-signed
+
+            Complete device QA and production signing before promoting this release.
