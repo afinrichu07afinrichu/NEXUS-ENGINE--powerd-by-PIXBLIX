@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AIBridge, type AIMessage } from "./AIProvider";
-import { createDefaultAIProviderRegistry } from "./AIProviderPlugins";
+import { aiProviderRegistry } from "./AIProviderPlugins";
 import { parseAIProjectActions } from "./AIProjectCommands";
 
 interface AIChatPanelProps {
@@ -12,12 +12,10 @@ interface AIChatPanelProps {
 
 const SYSTEM_PROMPT = "You are the NEXUS ENGINE development assistant. Help users create and edit scenes, objects, materials, and scripts. When the user requests an actual project edit, respond with a short explanation and one tagged JSON block using the exact format \\x60\\x60\\x60nexus-actions newline {\\\"actions\\\":[...]} newline \\x60\\x60\\x60. Supported commands: create_object(kind box|sphere|plane, optional name, optional position [x,y,z]); rename_object(objectId,name); set_transform(objectId, optional position/rotation/scale vectors); set_material(objectId,color as #RRGGBB); set_script(objectId,source,optional enabled); delete_object(objectId). Use only object IDs present in project context. Do not invent IDs. Scripts are stored as project data and are not executed by this command system. Never claim an edit was applied until the user presses Apply actions. Keep commands within 100 actions and valid project limits.";
 
-const registry = createDefaultAIProviderRegistry();
-
 export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: AIChatPanelProps) {
   const bridgeRef = useRef(new AIBridge());
   const abortRef = useRef<AbortController | null>(null);
-  const plugins = registry.list();
+  const plugins = aiProviderRegistry.list();
   const [providerId, setProviderId] = useState("openai-compatible");
   const [endpoint, setEndpoint] = useState(plugins[0].defaultEndpoint);
   const [model, setModel] = useState("");
@@ -46,7 +44,7 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
   const connect = (event: FormEvent) => {
     event.preventDefault();
     try {
-      const provider = registry.create(providerId, { endpoint, model, apiKey });
+      const provider = aiProviderRegistry.create(providerId, { endpoint, model, apiKey });
       bridgeRef.current.connect(provider);
       setConnected(true);
       setApiKey("");
@@ -137,7 +135,7 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
           <span className={connected ? "ai-connected" : "ai-disconnected"}>{connected ? "CONNECTED" : "NOT CONNECTED"}</span>
         </div>
       </form>
-      <div className="ai-security-note">OpenAI-compatible services include OpenAI API, OpenRouter, Groq, DeepSeek, Mistral, Together, Fireworks, Ollama and LM Studio. Anthropic and Gemini use native adapters. ChatGPT subscriptions do not include API access; OpenAI API access is separate. Prompts and project context are sent to the selected provider. Browser credentials are held in memory only and are not stored by NEXUS. Use only a trusted provider. AI edits still require your explicit Apply action.</div>
+      <div className="ai-security-note">OpenAI-compatible services include OpenAI API, OpenRouter, Groq, DeepSeek, Mistral, Together, Fireworks, Ollama and LM Studio. Anthropic and Gemini use native adapters. ChatGPT subscriptions do not include API access; OpenAI API access is separate. Prompts and project context are sent to the selected provider. Browser credentials are held in memory only and are not stored by NEXUS, but can be inspected on the device running the browser. Do not use shared devices or treat browser storage as a secure key vault. Use only a trusted provider. AI edits still require your explicit Apply action.</div>
       <div className="ai-chat-history" aria-live="polite">
         {messages.length === 0 && <p className="ai-empty">Connect the AI service you use, then ask NEXUS to create or edit scene objects, materials, transforms, and project scripts.</p>}
         {messages.map((message, index) => <article key={index} className={"ai-message " + message.role}><b>{message.role === "user" ? "YOU" : "NEXUS AI"}</b><p>{message.content}</p></article>)}
