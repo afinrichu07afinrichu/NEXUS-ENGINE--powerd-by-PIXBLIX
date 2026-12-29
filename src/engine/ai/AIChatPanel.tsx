@@ -34,6 +34,7 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
     event.preventDefault();
     try {
       const preset = getAIProviderPreset(providerId);
+      if (preset?.apiKeyRequired && !apiKey.trim()) throw new Error(`An API key is required for ${preset.label}.`);
       const provider = new OpenAICompatibleProvider({ endpoint, model, apiKey, id: preset?.id ?? "custom", label: preset?.label ?? "Custom OpenAI-compatible provider" });
       bridgeRef.current.connect(provider);
       setConnected(true);
@@ -108,13 +109,13 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
         <label>AI provider<select value={providerId} onChange={event => { const nextId = event.target.value; setProviderId(nextId); const preset = getAIProviderPreset(nextId); if (preset) setEndpoint(preset.endpoint); }} disabled={connected}><option value="openai">OpenAI</option>{AI_PROVIDER_PRESETS.filter(preset => preset.id !== "openai").map(preset => <option key={preset.id} value={preset.id}>{preset.label}</option>)}<option value="custom">Custom OpenAI-compatible endpoint</option></select></label>
         <label>API-compatible endpoint<input type="url" required value={endpoint} onChange={event => { setEndpoint(event.target.value); setProviderId("custom"); }} disabled={connected}/></label>
         <label>Model<input required value={model} onChange={event => setModel(event.target.value)} placeholder={getAIProviderPreset(providerId)?.modelPlaceholder ?? "Enter the model name"} disabled={connected}/></label>
-        <label>API key <span>(optional for local/self-hosted endpoints)</span><input type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={connected ? "Credential held in memory" : (getAIProviderPreset(providerId)?.apiKeyRequired ? "Paste provider API key" : "Optional for local endpoints")} disabled={connected}/></label>
+        <label>API key <span>{getAIProviderPreset(providerId)?.apiKeyRequired ? "required by this provider" : "optional for local/self-hosted endpoints"}</span><input type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={connected ? "Credential held in memory" : (getAIProviderPreset(providerId)?.apiKeyRequired ? "Paste provider API key" : "Optional for local endpoints")} disabled={connected}/></label>
         <div className="ai-provider-actions">
           {connected ? <button type="button" onClick={disconnect}>Disconnect</button> : <button type="submit">Connect provider</button>}
           <span className={connected ? "ai-connected" : "ai-disconnected"}>{connected ? "CONNECTED" : "NOT CONNECTED"}</span>
         </div>
       </form>
-      <div className="ai-security-note">Only connect to an endpoint you trust. Your prompts and project context are sent to that provider and may be processed under its terms. API credentials are held in memory only and are not saved by NEXUS. AI changes require your explicit Apply action.</div>
+      <div className="ai-security-note">{getAIProviderPreset(providerId)?.note ?? "Custom endpoint: verify its protocol, security and terms before connecting."} Only connect to an endpoint you trust. Your prompts and project context are sent to that provider and may be processed under its terms. API credentials are held in memory only and are not saved by NEXUS. AI changes require your explicit Apply action.</div>
       <div className="ai-chat-history" aria-live="polite">
         {messages.length === 0 && <p className="ai-empty">Connect a provider, then ask NEXUS AI to create or edit scene objects, materials, transforms, and project scripts. Choose a provider model ID supported by your account.</p>}
         {messages.map((message, index) => <article key={index} className={`ai-message ${message.role}`}><b>{message.role === "user" ? "YOU" : "NEXUS AI"}</b><p>{message.content}</p></article>)}
