@@ -32,7 +32,7 @@ NEXUS ENGINE is an early-access game-engine foundation and editor prototype. POW
 - Animation, audio, input-action mapping and gameplay UI systems.
 - Reproducible Web, Android and Windows game export from inside the editor.
 - Android release signing/AAB, Windows code signing and physical-device QA.
-- Local-network multiplayer, collaboration and AI/MCP bridge. Cloud sync is an initial implementation, not yet fully release-verified.
+- Local-network multiplayer and collaboration. The AI Bridge now has pluggable provider adapters for OpenAI-compatible APIs, Anthropic Claude and Google Gemini; full tool/agent orchestration and a public plugin marketplace are not yet implemented. Cloud sync is an initial implementation, not yet fully release-verified.
 - Plugin sandbox permissions, performance profiling, accessibility and expanded security review.
 
 ## Install the web app
@@ -52,3 +52,15 @@ The Android workflow currently produces a debug-signed APK. A Play Store release
 
 ## Project data
 Projects are stored locally in the browser and can be exported as a .nexus.json file. Signed-in users can also save and load project snapshots through Supabase; row-level security restricts access to each owner. This first cloud-sync slice still requires successful CI and real-account end-to-end testing. Do not store secrets in project files.
+
+
+## AI Bridge provider plugins (early access)
+
+Open the AI Bridge from the editor and select a provider plugin:
+- **OpenAI-compatible API:** OpenAI API, OpenRouter, Groq, DeepSeek, Mistral, Together, Fireworks, Ollama and LM Studio. Enter the endpoint and model required by your chosen service.
+- **Anthropic Claude:** native Messages API adapter.
+- **Google Gemini:** native generateContent API adapter.
+
+The provider registry is extensible. Import the shared \`aiProviderRegistry\` from \`src/engine/ai/AIProviderPlugins\` during application startup and call \`register(plugin)\` with an implementation of \`AIProviderPlugin\`. The plugin's \`create(config)\` method returns an \`AIProvider\` that implements \`generate(request, signal)\`. See \`AIProvider.ts\` and \`AIProviderPlugins.ts\` for the contracts and built-in adapters.
+
+The bridge sends the current project context to the selected provider. Credentials are held in browser memory and are not persisted by NEXUS, but can be inspected on the device running the browser; this is not a secure server-side key vault. Do not use shared devices or put provider secrets in project files. A ChatGPT subscription does not itself provide OpenAI API access; API access is separate. AI-generated editor actions are validated and require the user's explicit Apply action.
