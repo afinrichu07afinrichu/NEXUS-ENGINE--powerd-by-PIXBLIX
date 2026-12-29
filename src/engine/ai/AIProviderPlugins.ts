@@ -255,3 +255,5 @@ export function createDefaultAIProviderRegistry(): AIProviderPluginRegistry {
   });
   return registry;
 }
+
+export const aiProviderRegistry = createDefaultAIProviderRegistry();
