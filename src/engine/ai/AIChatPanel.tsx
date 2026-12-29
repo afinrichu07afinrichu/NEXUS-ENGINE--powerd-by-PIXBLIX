@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AIBridge, type AIMessage } from "./AIProvider";
 import { OpenAICompatibleProvider } from "./OpenAICompatibleProvider";
 import { parseAIProjectActions } from "./AIProjectCommands";
+import { getAIProviderPreset, AI_PROVIDER_PRESETS } from "./AIProviderCatalog";
 
 interface AIChatPanelProps {
   open: boolean;
@@ -15,6 +16,7 @@ const SYSTEM_PROMPT = "You are the NEXUS ENGINE development assistant. Help user
 export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: AIChatPanelProps) {
   const bridgeRef = useRef(new AIBridge());
   const abortRef = useRef<AbortController | null>(null);
+  const [providerId, setProviderId] = useState("openai");
   const [endpoint, setEndpoint] = useState("https://api.openai.com/v1/chat/completions");
   const [model, setModel] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -23,7 +25,7 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingActions, setPendingActions] = useState<unknown | null>(null);
-  const [notice, setNotice] = useState("Configure a trusted OpenAI-compatible endpoint to connect.");
+  const [notice, setNotice] = useState("Choose an AI provider or configure a trusted compatible endpoint.");
 
   useEffect(() => () => abortRef.current?.abort(), []);
   if (!open) return null;
@@ -31,7 +33,8 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
   const connect = (event: FormEvent) => {
     event.preventDefault();
     try {
-      const provider = new OpenAICompatibleProvider({ endpoint, model, apiKey });
+      const preset = getAIProviderPreset(providerId);
+      const provider = new OpenAICompatibleProvider({ endpoint, model, apiKey, id: preset?.id ?? "custom", label: preset?.label ?? "Custom OpenAI-compatible provider" });
       bridgeRef.current.connect(provider);
       setConnected(true);
       setApiKey("");
@@ -98,21 +101,22 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
   }}>
     <section className="ai-dialog" role="dialog" aria-modal="true" aria-label="NEXUS AI Bridge">
       <header className="ai-dialog-header">
-        <div><strong> NEXUS AI BRIDGE</strong><small>POWERED BY PIXBLIX · SCENE CONTROL</small></div>
+        <div><strong> NEXUS AI PLUGIN HUB</strong><small>POWERED BY PIXBLIX · SCENE CONTROL</small></div>
         <button type="button" className="tiny" onClick={closePanel} aria-label="Close AI Bridge">×</button>
       </header>
       <form className="ai-provider-form" onSubmit={connect}>
-        <label>API-compatible endpoint<input type="url" required value={endpoint} onChange={event => setEndpoint(event.target.value)} disabled={connected}/></label>
-        <label>Model<input required value={model} onChange={event => setModel(event.target.value)} placeholder="Enter the model name" disabled={connected}/></label>
-        <label>API key <span>(optional for local/self-hosted endpoints)</span><input type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={connected ? "Credential held in memory" : "Paste key directly here"} disabled={connected}/></label>
+        <label>AI provider<select value={providerId} onChange={event => { const nextId = event.target.value; setProviderId(nextId); const preset = getAIProviderPreset(nextId); if (preset) setEndpoint(preset.endpoint); }} disabled={connected}><option value="openai">OpenAI</option>{AI_PROVIDER_PRESETS.filter(preset => preset.id !== "openai").map(preset => <option key={preset.id} value={preset.id}>{preset.label}</option>)}<option value="custom">Custom OpenAI-compatible endpoint</option></select></label>
+        <label>API-compatible endpoint<input type="url" required value={endpoint} onChange={event => { setEndpoint(event.target.value); setProviderId("custom"); }} disabled={connected}/></label>
+        <label>Model<input required value={model} onChange={event => setModel(event.target.value)} placeholder={getAIProviderPreset(providerId)?.modelPlaceholder ?? "Enter the model name"} disabled={connected}/></label>
+        <label>API key <span>(optional for local/self-hosted endpoints)</span><input type="password" autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={connected ? "Credential held in memory" : (getAIProviderPreset(providerId)?.apiKeyRequired ? "Paste provider API key" : "Optional for local endpoints")} disabled={connected}/></label>
         <div className="ai-provider-actions">
           {connected ? <button type="button" onClick={disconnect}>Disconnect</button> : <button type="submit">Connect provider</button>}
           <span className={connected ? "ai-connected" : "ai-disconnected"}>{connected ? "CONNECTED" : "NOT CONNECTED"}</span>
         </div>
       </form>
-      <div className="ai-security-note">Only connect to an endpoint you trust. Your prompts and project context are sent to that provider. API credentials are held in memory only. AI changes are validated and require your explicit Apply action.</div>
+      <div className="ai-security-note">Only connect to an endpoint you trust. Your prompts and project context are sent to that provider and may be processed under its terms. API credentials are held in memory only and are not saved by NEXUS. AI changes require your explicit Apply action.</div>
       <div className="ai-chat-history" aria-live="polite">
-        {messages.length === 0 && <p className="ai-empty">Connect a provider, then ask NEXUS AI to create or edit scene objects, materials, transforms, and project scripts.</p>}
+        {messages.length === 0 && <p className="ai-empty">Connect a provider, then ask NEXUS AI to create or edit scene objects, materials, transforms, and project scripts. Choose a provider model ID supported by your account.</p>}
         {messages.map((message, index) => <article key={index} className={`ai-message ${message.role}`}><b>{message.role === "user" ? "YOU" : "NEXUS AI"}</b><p>{message.content}</p></article>)}
         {pendingActions !== null && <button type="button" className="ai-open-button" onClick={applyActions}>Apply AI project actions</button>}
       </div>
