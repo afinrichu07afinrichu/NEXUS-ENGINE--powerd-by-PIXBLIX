@@ -285,8 +285,10 @@ function createChatGPTService({ app, shell, safeStorage }) {
     if (messages.some(message => !message || !["system", "user", "assistant"].includes(message.role) || typeof message.content !== "string")) {
       throw new Error("ChatGPT request contains an invalid message.");
     }
-    const profile = await refreshProfile(await loadProfile());
-    if (!profile || !profile.scopes.includes("chatgpt.tokens.use.direct")) {
+    const savedProfile = await loadProfile();
+    if (!savedProfile) throw new Error("Connect ChatGPT and approve plan usage before sending a request.");
+    const profile = await refreshProfile(savedProfile);
+    if (!profile.scopes.includes("chatgpt.tokens.use.direct")) {
       throw new Error("Connect ChatGPT and approve plan usage before sending a request.");
     }
     const availableModels = await listModelsWithProfile(profile);
@@ -315,7 +317,7 @@ function createChatGPTService({ app, shell, safeStorage }) {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+      buffer += decoder.decode(value, { stream: true }).replace(/\\r\\n/g, "\\n");
       let boundary;
       while ((boundary = buffer.indexOf("\n\n")) >= 0) {
         const frame = buffer.slice(0, boundary);
