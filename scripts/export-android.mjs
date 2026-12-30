@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdir, readFile, access, copyFile } from "node:fs/promises";
+import { mkdir, readFile, access, copyFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
@@ -54,8 +54,8 @@ try {
   let settingsSource = await readFile(gradleSettings, "utf8");
   const mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }';
   if (!settingsSource.includes(mirror)) {
-    settingsSource = settingsSource.replace(/repositories\\s*\\{/g, match => match + "\\n        " + mirror);
-    await (await import("node:fs/promises")).writeFile(gradleSettings, settingsSource);
+    settingsSource = settingsSource.replace(/repositories\s*\{/g, match => match + "\n        " + mirror);
+    await writeFile(gradleSettings, settingsSource);
   }
 } catch (error) {
   throw new Error("Unable to configure the Android Gradle dependency repositories.", { cause: error });
