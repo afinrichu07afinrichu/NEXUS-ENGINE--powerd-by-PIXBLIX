@@ -62,7 +62,7 @@ describe("GIN1 terrain adapter", () => {
   it("rejects unknown biome ids", () => {
     const renderer = new TerrainChunkRenderer();
     const mesh = flatMesh();
-    mesh.biomeIds![0] = 9;
+    mesh.biomeIds = new Uint8Array((mesh.segments + 1) ** 2).fill(9);
     expect(() => createGin1TerrainChunk(renderer, { id: "bad-biome", origin: [0, 0, 0], mesh })).toThrow(/biome id/);
     renderer.dispose();
   });
