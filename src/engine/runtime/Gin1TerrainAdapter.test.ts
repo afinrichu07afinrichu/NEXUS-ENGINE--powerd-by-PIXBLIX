@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGin1TerrainChunk, sampleGin1TerrainHeight, type Gin1TerrainMesh } from "./Gin1TerrainAdapter";
+import { createGin1TerrainChunk, resolveGin1TerrainPlacement, sampleGin1TerrainHeight, type Gin1TerrainMesh } from "./Gin1TerrainAdapter";
 import { TerrainChunkRenderer } from "./TerrainRenderer";
 
 function flatMesh(): Gin1TerrainMesh {
@@ -40,6 +40,13 @@ describe("GIN1 terrain adapter", () => {
     expect(sampleGin1TerrainHeight(mesh, [100, 2, 200], 100, 200)).toBe(7);
     expect(sampleGin1TerrainHeight(mesh, [100, 2, 200], 80, 180)).toBe(7);
     expect(sampleGin1TerrainHeight(mesh, [100, 2, 200], 130, 200)).toBeNull();
+  });
+
+  it("places NPCs and vehicles on the authored terrain surface", () => {
+    const mesh = flatMesh();
+    expect(resolveGin1TerrainPlacement(mesh, [100, 2, 200], 100, 200, 0.75)).toEqual([100, 7.75, 200]);
+    expect(resolveGin1TerrainPlacement(mesh, [100, 2, 200], 999, 999)).toBeNull();
+    expect(() => resolveGin1TerrainPlacement(mesh, [0, 0, 0], 0, 0, -1)).toThrow(/clearance/);
   });
 
   it("creates an authored NEXUS LOD chunk from the GIN1 mesh shape", () => {
