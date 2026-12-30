@@ -3,6 +3,7 @@ import type { NexusProject } from "../../scene";
 import { FixedStepClock, GameRuntime, createRuntimeBody } from "./GameRuntime";
 import { createPlayerProjectDefinition } from "./PlayerProject";
 import { executeProjectScripts } from "../scripting/ProjectScriptRunner";
+import { TerrainChunkRenderer } from "./TerrainRenderer";
 import {
   formatPlayerHud,
   getProceduralAnimationOffset,
@@ -17,6 +18,18 @@ export interface PlayerRuntimeOptions {
   hudElement?: HTMLElement | null;
   cameraDistance?: number;
   cameraHeight?: number;
+  terrainChunkSize?: number;
+  terrainLoadRadius?: number;
+  terrainUnloadRadius?: number;
+  terrainMaxChunks?: number;
+}
+
+const DEFAULT_TERRAIN_CHUNK_SIZE = 128;
+
+function terrainSeed(chunkX: number, chunkZ: number): number {
+  let value = Math.imul(chunkX, 73856093) ^ Math.imul(chunkZ, 19349663) ^ 0x51f15e;
+  value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
+  return (value ^ (value >>> 16)) >>> 0;
 }
 
 /** Standalone Three.js player used by exported game builds (not the editor viewport). */
@@ -28,6 +41,9 @@ export class PlayerRuntime {
   private readonly clock = new FixedStepClock();
   private readonly controls = new Set<string>();
   private readonly meshes = new Map<string, THREE.Mesh>();
+  private readonly terrain: TerrainChunkRenderer;
+  private readonly terrainNodes = new Map<string, THREE.LOD>();
+  private readonly terrainChunkSize: number;
   private readonly playerId: string | null;
   private readonly onExit?: () => void;
   private readonly hud: HTMLElement | null;
@@ -51,6 +67,13 @@ export class PlayerRuntime {
     this.projectName = definition.name;
     this.cameraDistance = options.cameraDistance ?? 7;
     this.cameraHeight = options.cameraHeight ?? 4;
+    this.terrainChunkSize = options.terrainChunkSize ?? DEFAULT_TERRAIN_CHUNK_SIZE;
+    this.terrain = new TerrainChunkRenderer({
+      maxChunks: options.terrainMaxChunks ?? 49,
+      loadRadius: options.terrainLoadRadius ?? 2,
+      unloadRadius: options.terrainUnloadRadius ?? 3,
+      lodDistances: [160, 320],
+    });
     this.scene.background = new THREE.Color("#101827");
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
     this.camera.position.set(0, this.cameraHeight, -this.cameraDistance);
@@ -109,6 +132,29 @@ export class PlayerRuntime {
 
   private keyUp = (event: KeyboardEvent): void => { this.controls.delete(event.key.toLowerCase()); };
 
+  /** Connects the world-streaming window to the live camera and Three.js scene. */
+  private updateTerrain(center: [number, number, number]): void {
+    const result = this.terrain.update(this.camera, center, this.terrainChunkSize);
+    for (const id of result.unloaded) {
+      const node = this.terrainNodes.get(id);
+      if (node) this.scene.remove(node);
+      this.terrainNodes.delete(id);
+    }
+    for (const id of result.requested) {
+      const [chunkX, chunkZ] = id.split(":").map(Number);
+      if (!Number.isInteger(chunkX) || !Number.isInteger(chunkZ)) continue;
+      const node = this.terrain.createChunk({
+        id,
+        origin: [chunkX * this.terrainChunkSize, 0, chunkZ * this.terrainChunkSize],
+        size: this.terrainChunkSize,
+        seed: terrainSeed(chunkX, chunkZ),
+        amplitude: 18,
+      });
+      this.terrainNodes.set(id, node);
+      this.scene.add(node);
+    }
+  }
+
   private render = (time: number): void => {
     if (this.disposed) return;
     if (this.previousTime) {
@@ -146,14 +192,18 @@ export class PlayerRuntime {
             0.12,
           );
           this.camera.lookAt(body.position[0], body.position[1] + 0.65, body.position[2]);
+          this.updateTerrain(body.position);
           if (this.hud && time - this.lastHudUpdate >= 250) {
             this.hud.textContent = formatPlayerHud(this.projectName, body.position, this.animationState, this.smoothedFps);
             this.lastHudUpdate = time;
           }
         }
-      } else if (this.hud && time - this.lastHudUpdate >= 500) {
-        this.hud.textContent = `${this.projectName} · NO PLAYER OBJECT · Add a non-plane player object to the scene`;
-        this.lastHudUpdate = time;
+      } else {
+        this.updateTerrain([0, 0, 0]);
+        if (this.hud && time - this.lastHudUpdate >= 500) {
+          this.hud.textContent = `${this.projectName} · NO PLAYER OBJECT · Add a non-plane player object to the scene`;
+          this.lastHudUpdate = time;
+        }
       }
     }
     this.previousTime = time;
@@ -168,6 +218,9 @@ export class PlayerRuntime {
     window.removeEventListener("resize", this.resize);
     window.removeEventListener("keydown", this.keyDown);
     window.removeEventListener("keyup", this.keyUp);
+    this.terrain.dispose();
+    for (const node of this.terrainNodes.values()) this.scene.remove(node);
+    this.terrainNodes.clear();
     this.scene.traverse(object => {
       if (object instanceof THREE.Mesh) {
         object.geometry.dispose();
