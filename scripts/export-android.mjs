@@ -49,6 +49,17 @@ try {
     await run("npx", ["cap", "add", "android"]);
   }
 }
+const gradleSettings = path.join(androidDir, "settings.gradle");
+try {
+  let settingsSource = await readFile(gradleSettings, "utf8");
+  const mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }';
+  if (!settingsSource.includes(mirror)) {
+    settingsSource = settingsSource.replace(/repositories\\s*\\{/g, match => match + "\\n        " + mirror);
+    await (await import("node:fs/promises")).writeFile(gradleSettings, settingsSource);
+  }
+} catch (error) {
+  throw new Error("Unable to configure the Android Gradle dependency repositories.", { cause: error });
+}
 await run("npx", ["cap", "sync", "android"]);
 const gradleFile = path.join(androidDir, "app", "build.gradle");
 try {
@@ -67,7 +78,20 @@ if (prepareOnly) {
   process.exit(0);
 }
 
-await run(gradleWrapper, ["assembleDebug", "bundleDebug"], androidDir);
+let buildSucceeded = false;
+for (let attempt = 1; attempt <= 3; attempt += 1) {
+  try {
+    await run(gradleWrapper, ["--no-daemon", "--max-workers=2", "assembleDebug", "bundleDebug"], androidDir);
+    buildSucceeded = true;
+    break;
+  } catch (error) {
+    if (attempt === 3) throw error;
+    const delayMs = attempt * 90000;
+    console.warn(`Android Gradle build failed on attempt ${attempt}/3; retrying after ${delayMs / 1000}s in case of transient dependency-server throttling.`);
+    await new Promise(resolve => setTimeout(resolve, delayMs));
+  }
+}
+if (!buildSucceeded) throw new Error("Android debug APK/AAB build did not complete.");
 console.log(`Android application id: ${appId}`);
 console.log(`Android debug game APK: ${path.join(androidDir, "app/build/outputs/apk/debug/app-debug.apk")}`);
 console.log(`Android debug game AAB: ${path.join(androidDir, "app/build/outputs/bundle/debug/app-debug.aab")}`);
