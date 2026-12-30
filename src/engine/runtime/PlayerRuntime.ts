@@ -3,10 +3,20 @@ import type { NexusProject } from "../../scene";
 import { FixedStepClock, GameRuntime, createRuntimeBody } from "./GameRuntime";
 import { createPlayerProjectDefinition } from "./PlayerProject";
 import { executeProjectScripts } from "../scripting/ProjectScriptRunner";
+import {
+  formatPlayerHud,
+  getProceduralAnimationOffset,
+  getThirdPersonCameraOffset,
+  resolvePlayerAnimationState,
+  type PlayerAnimationState,
+} from "./PlayerPresentation";
 
 export interface PlayerRuntimeOptions {
   onExit?: () => void;
   pixelRatioLimit?: number;
+  hudElement?: HTMLElement | null;
+  cameraDistance?: number;
+  cameraHeight?: number;
 }
 
 /** Standalone Three.js player used by exported game builds (not the editor viewport). */
@@ -20,8 +30,16 @@ export class PlayerRuntime {
   private readonly meshes = new Map<string, THREE.Mesh>();
   private readonly playerId: string | null;
   private readonly onExit?: () => void;
+  private readonly hud: HTMLElement | null;
+  private readonly projectName: string;
+  private readonly cameraDistance: number;
+  private readonly cameraHeight: number;
   private frame = 0;
   private previousTime = 0;
+  private lastHudUpdate = 0;
+  private smoothedFps = 0;
+  private headingRadians = 0;
+  private animationState: PlayerAnimationState = "idle";
   private jumpQueued = false;
   private disposed = false;
 
@@ -29,9 +47,13 @@ export class PlayerRuntime {
     const definition = createPlayerProjectDefinition(project);
     this.playerId = definition.playerId;
     this.onExit = options.onExit;
+    this.hud = options.hudElement === undefined ? document.querySelector<HTMLElement>("#hud") : options.hudElement;
+    this.projectName = definition.name;
+    this.cameraDistance = options.cameraDistance ?? 7;
+    this.cameraHeight = options.cameraHeight ?? 4;
     this.scene.background = new THREE.Color("#101827");
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
-    this.camera.position.set(6, 6, 9);
+    this.camera.position.set(0, this.cameraHeight, -this.cameraDistance);
     this.camera.lookAt(0, 0, 0);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.pixelRatioLimit ?? 1.5));
@@ -89,20 +111,49 @@ export class PlayerRuntime {
 
   private render = (time: number): void => {
     if (this.disposed) return;
-    if (this.previousTime && this.playerId) {
-      const delta = Math.min(100, time - this.previousTime) / 1000;
-      const moveX = Number(this.controls.has("d") || this.controls.has("arrowright")) - Number(this.controls.has("a") || this.controls.has("arrowleft"));
-      const moveZ = Number(this.controls.has("s") || this.controls.has("arrowdown")) - Number(this.controls.has("w") || this.controls.has("arrowup"));
-      this.clock.advance(delta, step => {
-        this.physics.step(step, { moveX, moveZ, jump: this.jumpQueued });
-        this.jumpQueued = false;
-      });
-      const body = this.physics.getBody(this.playerId);
-      const mesh = this.meshes.get(this.playerId);
-      if (body && mesh) {
-        mesh.position.set(...body.position);
-        this.camera.position.lerp(new THREE.Vector3(body.position[0] + 6, body.position[1] + 5, body.position[2] + 8), 0.06);
-        this.camera.lookAt(...body.position);
+    if (this.previousTime) {
+      const elapsedMs = Math.max(0.1, time - this.previousTime);
+      const delta = Math.min(100, elapsedMs) / 1000;
+      const instantFps = 1000 / elapsedMs;
+      this.smoothedFps = this.smoothedFps === 0 ? instantFps : this.smoothedFps * 0.9 + instantFps * 0.1;
+
+      if (this.playerId) {
+        const moveX = Number(this.controls.has("d") || this.controls.has("arrowright")) - Number(this.controls.has("a") || this.controls.has("arrowleft"));
+        const moveZ = Number(this.controls.has("s") || this.controls.has("arrowdown")) - Number(this.controls.has("w") || this.controls.has("arrowup"));
+        this.clock.advance(delta, step => {
+          this.physics.step(step, { moveX, moveZ, jump: this.jumpQueued });
+          this.jumpQueued = false;
+        });
+        const body = this.physics.getBody(this.playerId);
+        const mesh = this.meshes.get(this.playerId);
+        if (body && mesh) {
+          const horizontalSpeed = Math.hypot(body.velocity[0], body.velocity[2]);
+          if (horizontalSpeed > 0.08) this.headingRadians = Math.atan2(body.velocity[0], body.velocity[2]);
+          this.animationState = resolvePlayerAnimationState({
+            horizontalSpeed,
+            verticalVelocity: body.velocity[1],
+            grounded: body.grounded,
+          });
+          mesh.position.set(
+            body.position[0],
+            body.position[1] + getProceduralAnimationOffset(this.animationState, time / 1000),
+            body.position[2],
+          );
+          mesh.rotation.y = this.headingRadians;
+          const offset = getThirdPersonCameraOffset(this.headingRadians, this.cameraDistance, this.cameraHeight);
+          this.camera.position.lerp(
+            new THREE.Vector3(body.position[0] + offset[0], body.position[1] + offset[1], body.position[2] + offset[2]),
+            0.12,
+          );
+          this.camera.lookAt(body.position[0], body.position[1] + 0.65, body.position[2]);
+          if (this.hud && time - this.lastHudUpdate >= 250) {
+            this.hud.textContent = formatPlayerHud(this.projectName, body.position, this.animationState, this.smoothedFps);
+            this.lastHudUpdate = time;
+          }
+        }
+      } else if (this.hud && time - this.lastHudUpdate >= 500) {
+        this.hud.textContent = `${this.projectName} · NO PLAYER OBJECT · Add a non-plane player object to the scene`;
+        this.lastHudUpdate = time;
       }
     }
     this.previousTime = time;
