@@ -1,4 +1,5 @@
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, safeStorage } = require("electron");
+const { registerChatGPTHandlers } = require("./chatgpt.cjs");
 const path = require("node:path");
 
 // Desktop shell loads the built editor directly for offline use.
@@ -13,7 +14,8 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      preload: path.join(__dirname, "preload.cjs")
     }
   });
 
@@ -21,6 +23,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  registerChatGPTHandlers({ ipcMain, app, shell, safeStorage });
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
