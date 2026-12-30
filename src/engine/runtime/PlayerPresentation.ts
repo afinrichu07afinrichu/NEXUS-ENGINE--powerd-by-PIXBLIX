@@ -44,10 +44,18 @@ export function formatPlayerHud(
   position: [number, number, number],
   state: PlayerAnimationState,
   fps: number,
+  diagnostics?: { drawCalls?: number; triangles?: number; geometries?: number; textures?: number; activeChunks?: number; estimatedTerrainGpuBytes?: number },
 ): string {
   if (!position.every(Number.isFinite) || !Number.isFinite(fps)) {
     throw new TypeError("HUD values must be finite");
   }
   const coordinates = position.map(value => value.toFixed(1)).join(", ");
-  return `${projectName} · ${state.toUpperCase()} · XYZ ${coordinates} · ${Math.max(0, Math.round(fps))} FPS`;
+  const main = `${projectName} · ${state.toUpperCase()} · XYZ ${coordinates} · ${Math.max(0, Math.round(fps))} FPS`;
+  if (!diagnostics) return main;
+  const values = Object.values(diagnostics);
+  if (values.some(value => value !== undefined && (!Number.isSafeInteger(value) || value < 0))) {
+    throw new TypeError("HUD diagnostics must be non-negative safe integers");
+  }
+  const mib = (diagnostics.estimatedTerrainGpuBytes ?? 0) / (1024 * 1024);
+  return `${main}\\nGPU calls ${diagnostics.drawCalls ?? 0} · tris ${diagnostics.triangles ?? 0} · geometries ${diagnostics.geometries ?? 0} · textures ${diagnostics.textures ?? 0}\\nTerrain chunks ${diagnostics.activeChunks ?? 0} · estimated terrain buffers ${mib.toFixed(1)} MiB`;
 }
