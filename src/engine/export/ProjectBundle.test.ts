@@ -30,7 +30,7 @@ describe("validateProjectBundle", () => {
     expect(validateProjectBundle({ ...validBundle(), project: null })).toBe(false);
   });
 
-  it("rejects duplicate asset identifiers and malformed base64", () => {
+  it("requires every scene asset reference to exist in the exported bundle", () => {\n    const referenced = validBundle();\n    referenced.project.scene.objects[0].assetIds = ["asset-1"];\n    expect(validateProjectBundle(referenced)).toBe(true);\n    referenced.project.scene.objects[0].assetIds = ["missing-asset"];\n    expect(validateProjectBundle(referenced)).toBe(false);\n  });\n\n  it("rejects duplicate asset identifiers and malformed base64", () => {
     const duplicate = validBundle();
     duplicate.assets.push({ ...duplicate.assets[0] });
     expect(validateProjectBundle(duplicate)).toBe(false);
