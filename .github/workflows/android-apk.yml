@@ -60,7 +60,7 @@ jobs:
           fs.writeFileSync(file, source);
           NODE
       - name: Generate Android launcher icons
-        run: npx capacitor-assets generate --android
+        run: node scripts/generate-android-icons.mjs
       - name: Sync Android project
         run: npx cap sync android
       - name: Build installable debug APK (retry transient Maven rate limits)
