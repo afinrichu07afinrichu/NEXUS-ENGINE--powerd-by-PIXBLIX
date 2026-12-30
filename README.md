@@ -68,3 +68,10 @@ The Android export workflow separately builds the quickstart game APK/AAB. CI is
 - Public system requirements, privacy disclosures, known limitations and support process.
 
 Do not describe NEXUS as fully production-ready until the release gates are evidenced on supported devices.
+
+
+### Authored GIN1 terrain input (feature branch)
+
+The runtime terrain renderer now exposes `TerrainChunkRenderer.createHeightfieldChunk()` for validated regular-grid heightfield buffers supplied by GIN1. It builds three decimated LOD meshes from the authored positions, normals and UVs, retains the chunk lifecycle and GPU-disposal path, and rejects malformed buffers. See `src/engine/runtime/TerrainRenderer.ts` and its Vitest coverage.
+
+This is the renderer-side import boundary only. The exported GIN1 project format is not yet wired to load its terrain data into this API, and terrain collision, biome/material layers, roads, foliage and physical-device profiling remain separate production gates.
