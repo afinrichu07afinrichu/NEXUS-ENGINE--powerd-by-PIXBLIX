@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "NEXUS ENGINE — POWERED BY PIXBLIX",
+  "name": "NEXUS ENGINE — POWERED BY LUMONEXA",
   "short_name": "NEXUS ENGINE",
-  "description": "An extensible 3D game editor foundation by PIXBLIX.",
+  "description": "An extensible 3D game engine foundation by Lumonexa.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

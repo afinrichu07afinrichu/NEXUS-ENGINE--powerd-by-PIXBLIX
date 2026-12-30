@@ -1,66 +1,59 @@
-# NEXUS ENGINE — POWERED BY PIXBLIX
+# NEXUS ENGINE — POWERED BY LUMONEXA
 
-NEXUS ENGINE is an early-access game-engine foundation and editor prototype. POWERED BY PIXBLIX is the permanent product attribution.
+NEXUS ENGINE is an evolving game-engine foundation and editor. The Lumonexa brand attribution is used across the web editor, PWA metadata, desktop package metadata and standalone player.
 
-## Verified status (2026-12-16)
-- Vercel production deployment: READY at https://nexus-engine-pixblix.vercel.app/.
-- Web CI: the recorded type-check, tests and production build passed.
-- Android: GitHub Actions produced a debug-signed APK for sideload testing; it is not a Play Store release build.
-- Windows: GitHub Actions produced an x64 NSIS installer; physical Windows installation QA and code signing remain outstanding.
-- Latest Vercel runtime-error check: no errors found in the selected seven-day window. This is not a substitute for device and gameplay QA.
+## Verified baseline
 
-## Implemented foundation
-- React, TypeScript, Vite and Three.js editor with a 3D viewport, grid, lighting and orbit controls.
-- Scene hierarchy, cube/sphere/plane creation, object selection, transform and color inspection.
-- Project controls: new, open/import, rename from the project title field, save and JSON export.
-- Object controls: rename, duplicate and delete with confirmation.
-- Editor settings: local auto-save, viewport grid visibility and viewport background color; preferences persist on this device.
-- Local browser project saving and JSON import/export.
-- Basic Play Test movement prototype with keyboard movement, jump and camera follow.
-- Engine core with entities, components, scenes and a frame-driven runtime.
-- Prototype physics: gravity, forces, damping, ground contact and basic axis-aligned box contacts. Not a complete rigid-body solver.
-- Starter script editor with a restricted command interpreter; not a full scripting runtime or debugger.
-- Initial Supabase cloud project feature: email/password account creation and sign-in, project save/load, and per-user Row Level Security. CI and end-to-end account/cloud-save verification are still pending.
-- PWA manifest, service worker, install prompt and basic SEO/social metadata.
+- Web editor deployment: https://nexus-engine-pixblix.vercel.app/
+- CI previously passed type-checking, unit tests and the web production build.
+- The editor supports 3D primitive scenes, local project JSON import/export, AI provider adapters and an early Play Test.
+- The editor Play Test is a prototype; it is not the standalone player described below.
+- Android editor-shell builds and Windows installers must not be confused with exported user games.
 
-## Not production-complete
-- Complete standalone game runtime and editor-to-game export pipeline.
-- Full 2D engine and complete 3D workflows.
-- Production-grade physics, collision layers, triggers and solver validation.
-- Complete scripting runtime, debugger and safe script isolation.
-- Asset import/management for models, textures, sprites, audio and fonts.
-- Animation, audio, input-action mapping and gameplay UI systems.
-- Reproducible Web, Android and Windows game export from inside the editor.
-- Android release signing/AAB, Windows code signing and physical-device QA.
-- Local-network multiplayer and collaboration. The AI Bridge now has pluggable provider adapters for OpenAI-compatible APIs, Anthropic Claude and Google Gemini; full tool/agent orchestration and a public plugin marketplace are not yet implemented. Cloud sync is an initial implementation, not yet fully release-verified.
-- Plugin sandbox permissions, performance profiling, accessibility and expanded security review.
+## Standalone player foundation
 
-## Install the web app
-Open the HTTPS site in a supported browser, let it load once online, then use Install app or Add to Home screen when offered. Offline caching currently covers the app shell, not a complete offline asset pipeline. PWA installation is separate from the Android APK.
+- `player.html` is a separate Vite entry point from the editor.
+- `PlayerRuntime` loads a validated `NexusProject`, creates a Three.js scene, initializes runtime bodies, runs fixed-step movement/gravity and follows the selected player object with a camera.
+- The first non-plane primitive is currently selected as the controllable player; plane objects are treated as static ground/geometry.
+- Keyboard controls: WASD or arrow keys to move, Space to jump, Escape to exit.
+- This is an initial playable runtime slice. The physics implementation is still the existing AABB character-physics foundation, not a complete rigid-body engine. Advanced materials, animation, audio, UI, save systems, streaming, triggers, navmesh and multiplayer are not included yet.
 
-## Run locally
-Requires a compatible Node.js version and npm.
+## Editor project to Android game APK
 
-    npm install
-    npm run dev
-    npm run typecheck
-    npm test
-    npm run build
+1. In NEXUS Editor, export the project as a `.nexus.json` file.
+2. On a development computer with Node.js/npm, Android Studio command-line tools and a JDK installed, run:
 
-## Artifact notes
-The Android workflow currently produces a debug-signed APK. A Play Store release requires a separately configured and securely signed release build. The Windows workflow produces an unsigned installer; publisher signing and installation QA remain outstanding. Workflow success does not establish store or enterprise release readiness.
+       npm install
+       npm run android:export -- ./path/to/project.nexus.json
 
-## Project data
-Projects are stored locally in the browser and can be exported as a .nexus.json file. Signed-in users can also save and load project snapshots through Supabase; row-level security restricts access to each owner. This first cloud-sync slice still requires successful CI and real-account end-to-end testing. Do not store secrets in project files.
+3. The export script validates the project and object references before packaging, builds the standalone player entry, configures/synchronizes Capacitor, and runs the Android Gradle debug build.
+4. The resulting APK is written to:
 
+       android/app/build/outputs/apk/debug/app-debug.apk
 
-## AI Bridge provider plugins (early access)
+This first pipeline creates a **debug-signed APK for sideload testing only**. It is not a Play Store release, does not create an AAB, and does not provide production signing. Release keystore integration, AAB generation, store compliance and physical Android QA remain separate required work. Export currently supports the version-1 box/sphere/plane scene format; imported editor-only model assets are not yet bundled into the player export.
 
-Open the AI Bridge from the editor and select a provider plugin:
-- **OpenAI-compatible API:** OpenAI API, OpenRouter, Groq, DeepSeek, Mistral, Together, Fireworks, Ollama and LM Studio. Enter the endpoint and model required by your chosen service.
-- **Anthropic Claude:** native Messages API adapter.
-- **Google Gemini:** native generateContent API adapter.
+## Run and verify
 
-The provider registry is extensible. Import the shared \`aiProviderRegistry\` from \`src/engine/ai/AIProviderPlugins\` during application startup and call \`register(plugin)\` with an implementation of \`AIProviderPlugin\`. The plugin's \`create(config)\` method returns an \`AIProvider\` that implements \`generate(request, signal)\`. See \`AIProvider.ts\` and \`AIProviderPlugins.ts\` for the contracts and built-in adapters.
+       npm install
+       npm run typecheck
+       npm test
+       npm run build
 
-The bridge sends the current project context to the selected provider. Credentials are held in browser memory and are not persisted by NEXUS, but can be inspected on the device running the browser; this is not a secure server-side key vault. Do not use shared devices or put provider secrets in project files. A ChatGPT subscription does not itself provide OpenAI API access; API access is separate. AI-generated editor actions are validated and require the user's explicit Apply action.
+The production build emits both the editor and `player.html` entry points. CI success is required before merging. A green web build does not prove Android installation, gameplay quality, performance or production release readiness.
+
+## Remaining production work
+
+- Expand runtime lifecycle and component APIs; run gameplay scripts safely per frame.
+- Upgrade physics beyond the current static-AABB movement foundation.
+- Add touch controls, configurable input actions, collision layers, triggers and runtime diagnostics.
+- Package referenced models, textures, audio, fonts and other assets in exported games.
+- Add Android release signing and AAB output, then install and test on real Android devices.
+- Add Windows standalone game export and signing.
+- Add animation, audio, gameplay UI, save/load, performance profiling and memory budgets.
+- Complete security review, accessibility checks, dependency remediation and broader regression coverage.
+- Validate the AI Bridge's approved editor actions against the new runtime and export pipeline.
+
+## AI provider plugins
+
+The AI Bridge supports provider adapters for OpenAI-compatible APIs, Anthropic and Google Gemini. Credentials are held in browser memory and are not persisted by NEXUS; they can be inspected on the device running the browser. Do not store API keys in project files or use shared devices for secrets. AI-generated editor actions require explicit user approval before they are applied.

@@ -1,7 +1,7 @@
 {
-  "name": "nexus-engine-pixblix",
+  "name": "nexus-engine-lumonexa",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -40,27 +40,11 @@
     "png-to-ico": "^2.1.8"
   },
   "build": {
-    "appId": "com.pixblix.nexusengine",
+    "appId": "com.lumonexa.nexusengine",
     "productName": "NEXUS ENGINE",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "public/icon.ico"
-    },
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "electron/**/*", "package.json"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "public/icon.ico" },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
@@ -68,9 +52,7 @@
       "createStartMenuShortcut": true
     }
   },
-  "description": "NEXUS ENGINE — POWERED BY PIXBLIX",
-  "author": "PIXBLIX",
-  "overrides": {
-    "@babel/helpers": "7.29.16"
-  }
+  "description": "NEXUS ENGINE — POWERED BY LUMONEXA",
+  "author": "LUMONEXA",
+  "overrides": { "@babel/helpers": "7.29.16" }
 }
