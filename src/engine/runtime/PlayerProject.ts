@@ -17,6 +17,7 @@ export interface PlayerProjectDefinition {
 }
 
 export function createPlayerProjectDefinition(project: NexusProject): PlayerProjectDefinition {
+  const player = project.scene.objects.find(object => object.kind !== "plane");
   const objects = project.scene.objects.map((object): PlayerObjectDefinition => {
     const radius = object.kind === "sphere" ? 0.65 : 0.5;
     return {
@@ -27,9 +28,8 @@ export function createPlayerProjectDefinition(project: NexusProject): PlayerProj
         ? [Math.max(0.05, Math.abs(object.scale[0]) / 2), Math.max(0.02, 0.04 * Math.abs(object.scale[1])), Math.max(0.05, Math.abs(object.scale[2]) / 2)]
         : [radius * Math.abs(object.scale[0]), radius * Math.abs(object.scale[1]), radius * Math.abs(object.scale[2])],
       color: object.color,
-      isStatic: object.kind === "plane",
+      isStatic: object.id !== player?.id,
     };
   });
-  const player = objects.find(object => !object.isStatic);
   return { name: project.name, objects, playerId: player?.id ?? null };
 }
