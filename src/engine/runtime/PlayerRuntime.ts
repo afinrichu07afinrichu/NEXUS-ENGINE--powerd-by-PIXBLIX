@@ -194,7 +194,16 @@ export class PlayerRuntime {
           this.camera.lookAt(body.position[0], body.position[1] + 0.65, body.position[2]);
           this.updateTerrain(body.position);
           if (this.hud && time - this.lastHudUpdate >= 250) {
-            this.hud.textContent = formatPlayerHud(this.projectName, body.position, this.animationState, this.smoothedFps);
+            const terrainStats = this.terrain.stats();
+            const renderInfo = this.renderer.info;
+            this.hud.textContent = formatPlayerHud(this.projectName, body.position, this.animationState, this.smoothedFps, {
+              drawCalls: renderInfo.render.calls,
+              triangles: renderInfo.render.triangles,
+              geometries: renderInfo.memory.geometries,
+              textures: renderInfo.memory.textures,
+              activeChunks: terrainStats.chunks,
+              estimatedTerrainGpuBytes: terrainStats.estimatedGpuBytes,
+            });
             this.lastHudUpdate = time;
           }
         }
