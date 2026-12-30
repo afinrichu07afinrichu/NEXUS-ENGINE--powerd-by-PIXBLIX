@@ -32,6 +32,7 @@ export class PlayerRuntime {
     this.scene.background = new THREE.Color("#101827");
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
     this.camera.position.set(6, 6, 9);
+    this.camera.lookAt(0, 0, 0);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.pixelRatioLimit ?? 1.5));
     this.host.replaceChildren(this.renderer.domElement);
