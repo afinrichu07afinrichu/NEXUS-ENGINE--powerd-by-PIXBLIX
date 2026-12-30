@@ -34,7 +34,15 @@ describe("TerrainChunkRenderer", () => {
     expect(renderer.get("0:0")).not.toBeNull();
   });
 
-  it("requests missing chunks around the streaming center", () => {\n    const renderer = new TerrainChunkRenderer({ loadRadius: 1, unloadRadius: 2 });\n    const result = renderer.update(new THREE.PerspectiveCamera(), [0, 0, 0]);\n    expect(result.requested).toHaveLength(9);\n    expect(result.requested).toContain("0:0");\n    expect(result.unloaded).toEqual([]);\n  });\n\n  it("rejects invalid limits and creation after disposal", () => {
+  it("requests missing chunks around the streaming center", () => {
+    const renderer = new TerrainChunkRenderer({ loadRadius: 1, unloadRadius: 2 });
+    const result = renderer.update(new THREE.PerspectiveCamera(), [0, 0, 0]);
+    expect(result.requested).toHaveLength(9);
+    expect(result.requested).toContain("0:0");
+    expect(result.unloaded).toEqual([]);
+  });
+
+  it("rejects invalid limits and creation after disposal", () => {
     expect(() => new TerrainChunkRenderer({ lodDistances: [200, 100] })).toThrow();
     const renderer = new TerrainChunkRenderer();
     renderer.dispose();
