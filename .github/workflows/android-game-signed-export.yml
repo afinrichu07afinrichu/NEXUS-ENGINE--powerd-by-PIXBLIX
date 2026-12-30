@@ -1,0 +1,79 @@
+name: NEXUS User Game Signed Android Export
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_path:
+        description: Repository-relative path to a validated .nexus.json project
+        required: true
+        default: examples/quickstart.nexus.json
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  signed-game-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Require Android signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" && test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || {
+            echo "::error::Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in GitHub Actions secrets."
+            exit 1
+          }
+      - name: Install dependencies
+        run: npm install
+      - name: Prepare selected project as a standalone Android player
+        env:
+          PROJECT_PATH: ${{ inputs.project_path }}
+        run: |
+          test -f "$PROJECT_PATH"
+          npm run android:export -- "$PROJECT_PATH" --prepare-only
+      - name: Build release APK and AAB
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 assembleRelease bundleRelease
+      - name: Sign and verify APK and AAB
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nexus-game-release.jks"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APK_UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$APK_UNSIGNED"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK_UNSIGNED" "$RUNNER_TEMP/game-aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign --ks "$RUNNER_TEMP/nexus-game-release.jks" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out nexus-user-game.apk "$RUNNER_TEMP/game-aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs nexus-user-game.apk
+          AAB_UNSIGNED="android/app/build/outputs/bundle/release/app-release.aab"
+          test -f "$AAB_UNSIGNED"
+          jarsigner -keystore "$RUNNER_TEMP/nexus-game-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -signedjar nexus-user-game.aab "$AAB_UNSIGNED" "$ANDROID_KEY_ALIAS"
+          jarsigner -verify -verbose -certs nexus-user-game.aab
+          sha256sum nexus-user-game.apk nexus-user-game.aab > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-user-game-signed-android
+          path: |
+            nexus-user-game.apk
+            nexus-user-game.aab
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
