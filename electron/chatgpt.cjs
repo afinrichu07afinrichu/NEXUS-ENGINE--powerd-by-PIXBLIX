@@ -185,7 +185,7 @@ function createChatGPTService({ app, shell, safeStorage }) {
       await shell.openExternal(authorize.toString());
 
       const callback = await callbackPromise;
-      if (!/^oaiapp_[A-Za-z0-9_-]+$/.test(callback.clientId)) {
+      if (!callback.clientId || callback.clientId === "dynamic_agent_client" || callback.clientId.length > 256) {
         throw new Error("OpenAI returned an invalid registered client ID.");
       }
       const token = await exchangeToken({
@@ -278,7 +278,7 @@ function createChatGPTService({ app, shell, safeStorage }) {
     };
   }
 
-  async function generate({ messages, projectContext, model }) {
+  async function generate({ messages, projectContext, model }, signal) {
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 64) {
       throw new Error("ChatGPT request must contain between 1 and 64 messages.");
     }
@@ -303,7 +303,8 @@ function createChatGPTService({ app, shell, safeStorage }) {
         Authorization: "Bearer " + profile.accessToken,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ model: selectedModel.slug, input, store: false, stream: true })
+      body: JSON.stringify({ model: selectedModel.slug, input, store: false, stream: true }),
+      signal
     });
     if (!response.ok || !response.body) {
       const message = (await response.text()).slice(0, 400);
@@ -376,7 +377,24 @@ function registerChatGPTHandlers({ ipcMain, app, shell, safeStorage }) {
   const service = createChatGPTService({ app, shell, safeStorage });
   ipcMain.handle("nexus:chatgpt:connect", () => service.connect());
   ipcMain.handle("nexus:chatgpt:status", () => service.status());
-  ipcMain.handle("nexus:chatgpt:generate", (_event, input) => service.generate(input));
+  const activeRequests = new Map();
+  ipcMain.handle("nexus:chatgpt:generate", async (_event, input) => {
+    const requestId = typeof input?.requestId === "string" ? input.requestId : "";
+    if (!requestId || requestId.length > 128 || activeRequests.has(requestId)) {
+      throw new Error("ChatGPT request ID is invalid or already active.");
+    }
+    const controller = new AbortController();
+    activeRequests.set(requestId, controller);
+    try {
+      return await service.generate(input, controller.signal);
+    } finally {
+      activeRequests.delete(requestId);
+    }
+  });
+  ipcMain.handle("nexus:chatgpt:cancel", (_event, requestId) => {
+    if (typeof requestId === "string") activeRequests.get(requestId)?.abort();
+    return true;
+  });
   ipcMain.handle("nexus:chatgpt:disconnect", () => service.disconnect());
   ipcMain.handle("nexus:chatgpt:open-usage", () => service.openUsage());
 }
