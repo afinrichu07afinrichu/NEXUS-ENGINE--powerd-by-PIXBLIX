@@ -124,7 +124,7 @@ export class TerrainChunkRenderer {
     if (!Number.isFinite(size) || size <= 0 || !Number.isInteger(seed) || !Number.isFinite(amplitude) || amplitude < 0) {
       throw new RangeError("Invalid terrain chunk dimensions or noise settings.");
     }
-    const material = options.material ?? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, vertexColors: options.data.colors !== undefined });
+    const material = options.material ?? new THREE.MeshStandardMaterial({ color: "#66845a", roughness: 1 });
     const ownsMaterial = options.material === undefined;
     const lod = new THREE.LOD();
     const segments = [64, 32, 12];
@@ -170,10 +170,16 @@ export class TerrainChunkRenderer {
         (options.data.colors !== undefined && options.data.colors.length !== vertexCount * 3)) {
       throw new TypeError("heightfield buffer lengths do not match its regular grid.");
     }
-    const attributes = [["positions", positions], ["normals", normals], ["uvs", uvs], ...(options.data.colors ? [["colors", options.data.colors] as const : [])] as const;
-    for (const [label, values] of attributes) {
+    for (const [label, values] of [["positions", positions], ["normals", normals], ["uvs", uvs]] as const) {
       for (let index = 0; index < values.length; index += 1) {
         if (!Number.isFinite(values[index])) throw new TypeError(`heightfield ${label} contains a non-finite value.`);
+      }
+    }
+    if (options.data.colors) {
+      for (let index = 0; index < options.data.colors.length; index += 1) {
+        if (!Number.isFinite(options.data.colors[index]) || options.data.colors[index] < 0 || options.data.colors[index] > 1) {
+          throw new TypeError("heightfield colors must contain finite linear RGB values from 0 to 1.");
+        }
       }
     }
     for (let index = 0; index < indices.length; index += 1) {
@@ -182,7 +188,7 @@ export class TerrainChunkRenderer {
       }
     }
 
-    const material = options.material ?? new THREE.MeshStandardMaterial({ color: "#66845a", roughness: 1 });
+    const material = options.material ?? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, vertexColors: options.data.colors !== undefined });
     const ownsMaterial = options.material === undefined;
     const lod = new THREE.LOD();
     const strides = [1, 2, 4];
