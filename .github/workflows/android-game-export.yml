@@ -2,6 +2,18 @@ name: NEXUS Standalone Game Android Export
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/engine/runtime/**"
+      - "src/player/**"
+      - "scripts/export-android.mjs"
+      - "scripts/project-export-validation.mjs"
+      - "examples/quickstart.nexus.json"
+      - "package.json"
+      - "capacitor.config.ts"
+      - "vite.config.ts"
+      - ".github/workflows/android-game-export.yml"
   push:
     branches: [main]
     paths:
