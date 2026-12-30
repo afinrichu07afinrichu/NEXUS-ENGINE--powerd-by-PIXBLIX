@@ -115,7 +115,7 @@ export class TerrainChunkRenderer {
       const geometry = buildGeometry(size, segments[index], origin, seed, amplitude);
       estimatedBytes += geometry.userData.estimatedGpuBytes as number;
       const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.set(origin[0], origin[1], origin[2]);
+      mesh.position.set(origin[0], 0, origin[2]);
       mesh.name = `${options.id}:lod${index}`;
       mesh.frustumCulled = true;
       lod.addLevel(mesh, distances[index]);
@@ -135,7 +135,7 @@ export class TerrainChunkRenderer {
     return entry.lod;
   }
 
-  update(camera: THREE.Camera, center: [number, number, number], chunkSize = 128): { loaded: string[]; unloaded: string[] } {
+  update(camera: THREE.Camera, center: [number, number, number], chunkSize = 128): { requested: string[]; unloaded: string[] } {
     this.assertLive();
     if (!center.every(Number.isFinite) || !Number.isFinite(chunkSize) || chunkSize <= 0) throw new TypeError("Invalid streaming center.");
     const cx = Math.floor(center[0] / chunkSize), cz = Math.floor(center[2] / chunkSize);
@@ -154,7 +154,7 @@ export class TerrainChunkRenderer {
     for (const id of [...this.chunks.keys()]) {
       if (!keep.has(id)) { this.unload(id); unloaded.push(id); }
     }
-    return { loaded: [], unloaded };
+    requested.sort();\n    return { requested, unloaded };
   }
 
   unload(id: string): boolean {
