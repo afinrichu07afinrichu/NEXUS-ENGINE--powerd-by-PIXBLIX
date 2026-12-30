@@ -29,6 +29,17 @@ describe("PlayerPresentation", () => {
     expect(formatPlayerHud("GIN1", [1, 2, 3], "run", 59.6)).toBe("GIN1 · RUN · XYZ 1.0, 2.0, 3.0 · 60 FPS");
   });
 
+  it("formats renderer and terrain streaming diagnostics", () => {
+    expect(formatPlayerHud("GIN1", [0, 0, 0], "idle", 60, {
+      drawCalls: 12, triangles: 4096, geometries: 8, textures: 2,
+      activeChunks: 25, estimatedTerrainGpuBytes: 2 * 1024 * 1024,
+    })).toContain("Terrain chunks 25 · estimated terrain buffers 2.0 MiB");
+  });
+
+  it("rejects invalid diagnostics", () => {
+    expect(() => formatPlayerHud("GIN1", [0, 0, 0], "idle", 60, { activeChunks: -1 })).toThrow();
+  });
+
   it("rejects invalid camera and motion values", () => {
     expect(() => resolvePlayerAnimationState({ horizontalSpeed: NaN, verticalVelocity: 0, grounded: true })).toThrow();
     expect(() => getThirdPersonCameraOffset(0, 0, 3)).toThrow();
