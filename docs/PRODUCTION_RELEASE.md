@@ -8,7 +8,9 @@ NEXUS ENGINE — POWERED BY LUMONEXA
 - `.github/workflows/android-game-export.yml`: automatically builds the sample standalone player as debug APK and AAB when runtime/export source changes; artifacts are for testing only.
 - `.github/workflows/android-game-signed-export.yml`: manually exports a repository-hosted `.nexus.json` project as signed Android APK and AAB. Supply a repository-relative project path when dispatching the workflow.
 
-The release workflows deliberately fail closed if signing credentials are missing. Never publish debug artifacts or unsigned installers as production releases.
+The release workflows deliberately fail closed if signing credentials are missing. The signed release workflows also fail when npm reports high or critical vulnerabilities anywhere in the build toolchain. Never publish debug artifacts or unsigned installers as production releases.
+
+The dependency audit in the current repository snapshot has reported a critical transitive tar advisory through the Electron packaging toolchain. Electron Builder has been upgraded to 26.18.1 and the legacy Capacitor assets parser has been removed, but the upstream tar compatibility issue still requires a verified upstream fix. Do not bypass the release audit or force an untested major override.
 
 ## Required GitHub Actions secrets
 
