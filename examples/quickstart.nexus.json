@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "name": "NEXUS Quickstart Game",
+  "createdAt": "2026-12-30T00:00:00.000Z",
+  "updatedAt": "2026-12-30T00:00:00.000Z",
+  "scene": {
+    "objects": [
+      {
+        "id": "floor",
+        "name": "Ground",
+        "kind": "plane",
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [12, 1, 12],
+        "color": "#26354d"
+      },
+      {
+        "id": "player",
+        "name": "Player",
+        "kind": "box",
+        "position": [0, 0.55, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1],
+        "color": "#6b8cff"
+      },
+      {
+        "id": "platform",
+        "name": "Platform",
+        "kind": "box",
+        "position": [2, 0.35, -2],
+        "rotation": [0, 0, 0],
+        "scale": [2, 0.7, 2],
+        "color": "#d69b58"
+      }
+    ]
+  },
+  "scripts": []
+}

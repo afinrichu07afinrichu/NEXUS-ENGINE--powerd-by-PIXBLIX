@@ -13,6 +13,7 @@ describe("createPlayerProjectDefinition", () => {
     expect(definition.playerId).toBe(sphere.id);
     expect(definition.objects[0].isStatic).toBe(true);
     expect(definition.objects[1].kind).toBe("sphere");
+    expect(definition.objects[1].isStatic).toBe(false);
     expect(definition.objects[1].halfExtents).toEqual([0.65, 0.65, 0.65]);
   });
 
