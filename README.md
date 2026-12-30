@@ -72,6 +72,6 @@ Do not describe NEXUS as fully production-ready until the release gates are evid
 
 ### Authored GIN1 terrain input (feature branch)
 
-The runtime terrain renderer now exposes `TerrainChunkRenderer.createHeightfieldChunk()` for validated regular-grid heightfield buffers supplied by GIN1. It builds three decimated LOD meshes from the authored positions, normals and UVs, retains the chunk lifecycle and GPU-disposal path, and rejects malformed buffers. See `src/engine/runtime/TerrainRenderer.ts` and its Vitest coverage.
+The runtime terrain renderer exposes `TerrainChunkRenderer.createHeightfieldChunk()` for validated regular-grid heightfield buffers. The new `src/engine/runtime/Gin1TerrainAdapter.ts` accepts the structural output of GIN1's `gameplay/terrain-mesh.mjs`, imports the authored positions/normals/UVs into three decimated LOD levels, and provides bilinear world-space height sampling for collision/placement systems. Adapter tests cover height sampling, malformed input and creation of a NEXUS authored LOD chunk.
 
-This is the renderer-side import boundary only. The exported GIN1 project format is not yet wired to load its terrain data into this API, and terrain collision, biome/material layers, roads, foliage and physical-device profiling remain separate production gates.
+This is now a tested adapter/import API, not yet an end-to-end GIN1 world loader: the exported GIN1 project/streaming format is not automatically loaded by `PlayerRuntime`. Height sampling is available as a building block but is not yet wired into the physics solver. Biome/material assignment, roads, foliage, NPC/vehicle spawning, Android LAN transport and physical-device profiling remain separate production gates.
