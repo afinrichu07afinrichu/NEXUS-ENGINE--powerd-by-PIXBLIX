@@ -47,7 +47,7 @@ describe("ChatGPT desktop plan provider", () => {
     expect(generate).not.toHaveBeenCalled();
   });
   it("forwards in-flight cancellation to the Electron main process", async () => {
-    let finishRequest: ((value: { content: string; model: string }) => void) | undefined;
+    let finishRequest!: (value: { content: string; model: string }) => void;
     const generate = vi.fn(() => new Promise<{ content: string; model: string }>(resolve => {
       finishRequest = resolve;
     }));
@@ -60,7 +60,7 @@ describe("ChatGPT desktop plan provider", () => {
     }, controller.signal);
     await Promise.resolve();
     controller.abort();
-    finishRequest?.({ content: "late response", model: "test-model" });
+    finishRequest({ content: "late response", model: "test-model" });
     await expect(pending).rejects.toThrow("cancelled");
     expect(cancel).toHaveBeenCalledWith(expect.any(String));
   });
