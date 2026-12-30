@@ -1,0 +1,51 @@
+export type PlayerAnimationState = "idle" | "run" | "jump" | "fall";
+
+export interface PlayerMotionSample {
+  horizontalSpeed: number;
+  verticalVelocity: number;
+  grounded: boolean;
+}
+
+export function resolvePlayerAnimationState(sample: PlayerMotionSample): PlayerAnimationState {
+  if (![sample.horizontalSpeed, sample.verticalVelocity].every(Number.isFinite)) {
+    throw new TypeError("Player motion values must be finite");
+  }
+  if (!sample.grounded) return sample.verticalVelocity > 0.15 ? "jump" : "fall";
+  return sample.horizontalSpeed > 0.12 ? "run" : "idle";
+}
+
+export function getProceduralAnimationOffset(state: PlayerAnimationState, timeSeconds: number): number {
+  if (!Number.isFinite(timeSeconds)) throw new TypeError("timeSeconds must be finite");
+  if (state === "run") return Math.abs(Math.sin(timeSeconds * 11)) * 0.07;
+  if (state === "idle") return Math.sin(timeSeconds * 2.2) * 0.018;
+  if (state === "jump") return 0.035;
+  return -0.025;
+}
+
+export function getThirdPersonCameraOffset(
+  headingRadians: number,
+  distance = 7,
+  height = 4,
+): [number, number, number] {
+  if (![headingRadians, distance, height].every(Number.isFinite) || distance <= 0 || height < 0) {
+    throw new RangeError("Invalid third-person camera parameters");
+  }
+  return [
+    -Math.sin(headingRadians) * distance,
+    height,
+    -Math.cos(headingRadians) * distance,
+  ];
+}
+
+export function formatPlayerHud(
+  projectName: string,
+  position: [number, number, number],
+  state: PlayerAnimationState,
+  fps: number,
+): string {
+  if (!position.every(Number.isFinite) || !Number.isFinite(fps)) {
+    throw new TypeError("HUD values must be finite");
+  }
+  const coordinates = position.map(value => value.toFixed(1)).join(", ");
+  return `${projectName} · ${state.toUpperCase()} · XYZ ${coordinates} · ${Math.max(0, Math.round(fps))} FPS`;
+}
