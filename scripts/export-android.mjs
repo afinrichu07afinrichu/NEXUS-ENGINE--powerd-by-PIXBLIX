@@ -26,8 +26,8 @@ const gameDir = path.join(root, "public", "game");
 await mkdir(gameDir, { recursive: true });
 await copyFile(inputPath, path.join(gameDir, "project.nexus.json"));
 
-const run = (command, args) => new Promise((resolve, reject) => {
-  const child = spawn(command, args, { cwd: root, stdio: "inherit", shell: process.platform === "win32", env: capacitorEnv });
+const run = (command, args, cwd = root) => new Promise((resolve, reject) => {
+  const child = spawn(command, args, { cwd, stdio: "inherit", shell: process.platform === "win32", env: capacitorEnv });
   child.on("error", reject);
   child.on("exit", code => code === 0 ? resolve() : reject(new Error(`${command} ${args.join(" ")} exited with code ${code}`)));
 });
@@ -67,7 +67,7 @@ if (prepareOnly) {
   process.exit(0);
 }
 
-await run(gradleWrapper, ["assembleDebug", "bundleDebug"]);
+await run(gradleWrapper, ["assembleDebug", "bundleDebug"], androidDir);
 console.log(`Android application id: ${appId}`);
 console.log(`Android debug game APK: ${path.join(androidDir, "app/build/outputs/apk/debug/app-debug.apk")}`);
 console.log(`Android debug game AAB: ${path.join(androidDir, "app/build/outputs/bundle/debug/app-debug.aab")}`);
