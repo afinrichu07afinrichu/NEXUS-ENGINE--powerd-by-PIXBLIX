@@ -11,10 +11,6 @@ const densities = [
   ["xxxhdpi", 192, 432]
 ];
 
-async function writePng(input, output) {
-  await sharp(input).png().toFile(output);
-}
-
 for (const [density, launcherSize, adaptiveSize] of densities) {
   const folder = `${resourceRoot}/mipmap-${density}`;
   await mkdir(folder, { recursive: true });
