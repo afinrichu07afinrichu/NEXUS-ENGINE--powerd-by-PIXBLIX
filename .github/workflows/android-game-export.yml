@@ -8,6 +8,7 @@ on:
       - "src/engine/runtime/**"
       - "src/player/**"
       - "scripts/export-android.mjs"
+      - "scripts/generate-android-icons.mjs"
       - "scripts/project-export-validation.mjs"
       - "examples/quickstart.nexus.json"
       - "package.json"
