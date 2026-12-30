@@ -48,4 +48,53 @@ describe("TerrainChunkRenderer", () => {
     renderer.dispose();
     expect(() => renderer.createChunk({ id: "x", origin: [0, 0, 0] })).toThrow(/disposed/);
   });
+  it("uploads authored GIN1 heightfields and creates decimated LODs", () => {
+    const renderer = new TerrainChunkRenderer();
+    const segments = 4;
+    const side = segments + 1;
+    const positions = new Float32Array(side * side * 3);
+    const normals = new Float32Array(side * side * 3);
+    const uvs = new Float32Array(side * side * 2);
+    for (let z = 0; z <= segments; z += 1) {
+      for (let x = 0; x <= segments; x += 1) {
+        const vertex = z * side + x;
+        positions.set([x, x + z, z], vertex * 3);
+        normals.set([0, 1, 0], vertex * 3);
+        uvs.set([x / segments, z / segments], vertex * 2);
+      }
+    }
+    const indices: number[] = [];
+    for (let z = 0; z < segments; z += 1) {
+      for (let x = 0; x < segments; x += 1) {
+        const a = z * side + x, b = a + 1, c = a + side, d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+    const chunk = renderer.createHeightfieldChunk({
+      id: "authored:0:0",
+      origin: [128, 5, 256],
+      size: 128,
+      data: { segments, positions, normals, uvs, indices },
+    });
+    expect(chunk.levels).toHaveLength(3);
+    expect(chunk.userData.source).toBe("gin1-authored-heightfield");
+    expect((chunk.levels[0].object as THREE.Mesh).geometry.attributes.position.count).toBe(25);
+    expect((chunk.levels[1].object as THREE.Mesh).geometry.attributes.position.count).toBe(9);
+    expect((chunk.levels[2].object as THREE.Mesh).geometry.attributes.position.count).toBe(4);
+    expect(chunk.position.y).toBe(5);
+    expect(renderer.stats().chunks).toBe(1);
+    renderer.unload("authored:0:0");
+    expect(renderer.stats().chunks).toBe(0);
+  });
+
+  it("rejects malformed authored heightfield buffers", () => {
+    const renderer = new TerrainChunkRenderer();
+    expect(() => renderer.createHeightfieldChunk({
+      id: "bad",
+      origin: [0, 0, 0],
+      size: 64,
+      data: { segments: 3, positions: [], normals: [], uvs: [], indices: [] },
+    })).toThrow(/segments/);
+  });
+
 });
