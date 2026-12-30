@@ -101,8 +101,9 @@ export async function importProjectBundle(file: File): Promise<NexusProject> {
     for (const asset of parsed.assets) {
       const bytes = base64ToBytes(asset.data);
       const blob = new Blob([bytes], { type: asset.mimeType });
-      const restored = await store.save(new File([blob], asset.name, { type: asset.mimeType, lastModified: Date.parse(asset.createdAt) }));
-      importedIds.push(restored.id);
+      // Keep the exported ID: scene references and other project metadata depend on it.
+      await store.restore(asset, blob);
+      importedIds.push(asset.id);
     }
   } catch (error) {
     await Promise.all(importedIds.map(id => store.remove(id).catch(() => undefined)));
