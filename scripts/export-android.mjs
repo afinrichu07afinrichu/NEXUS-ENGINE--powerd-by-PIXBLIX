@@ -60,6 +60,7 @@ try {
 } catch (error) {
   throw new Error("Unable to configure the Android Gradle dependency repositories.", { cause: error });
 }
+await run("node", ["scripts/generate-android-icons.mjs"]);
 await run("npx", ["cap", "sync", "android"]);
 const gradleFile = path.join(androidDir, "app", "build.gradle");
 try {
