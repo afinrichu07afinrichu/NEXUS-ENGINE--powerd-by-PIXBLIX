@@ -30,10 +30,12 @@ export function getThirdPersonCameraOffset(
   if (![headingRadians, distance, height].every(Number.isFinite) || distance <= 0 || height < 0) {
     throw new RangeError("Invalid third-person camera parameters");
   }
+  const offsetX = -Math.sin(headingRadians) * distance;
+  const offsetZ = -Math.cos(headingRadians) * distance;
   return [
-    -Math.sin(headingRadians) * distance,
+    Math.abs(offsetX) < Number.EPSILON ? 0 : offsetX,
     height,
-    -Math.cos(headingRadians) * distance,
+    Math.abs(offsetZ) < Number.EPSILON ? 0 : offsetZ,
   ];
 }
 
