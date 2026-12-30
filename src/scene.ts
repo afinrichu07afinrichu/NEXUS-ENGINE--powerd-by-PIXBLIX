@@ -1,5 +1,5 @@
 export type PrimitiveKind = "box" | "sphere" | "plane";
-export interface SceneObject { id:string; name:string; kind:PrimitiveKind; position:[number,number,number]; rotation:[number,number,number]; scale:[number,number,number]; color:string; }
+export interface SceneObject { id:string; name:string; kind:PrimitiveKind; position:[number,number,number]; rotation:[number,number,number]; scale:[number,number,number]; color:string; assetIds?: string[]; }
 export interface ProjectScript { objectId: string; source: string; enabled: boolean; }
 export interface NexusProject { formatVersion:1; name:string; createdAt:string; updatedAt:string; scene:{objects:SceneObject[]}; scripts?: ProjectScript[]; }
 
@@ -51,7 +51,9 @@ export function validateProject(value:unknown):value is NexusProject {
       (object.kind !== "box" && object.kind !== "sphere" && object.kind !== "plane") ||
       !isVector3(object.position) || !isVector3(object.rotation) || !isVector3(object.scale) ||
       object.scale.some(component => component <= 0) ||
-      typeof object.color !== "string" || !COLOR_PATTERN.test(object.color)) return false;
+      typeof object.color !== "string" || !COLOR_PATTERN.test(object.color) ||
+      (object.assetIds !== undefined && (!Array.isArray(object.assetIds) || object.assetIds.length > 1_000 ||
+       object.assetIds.some((assetId, index) => typeof assetId !== "string" || !assetId.trim() || assetId.length > 128 || object.assetIds!.indexOf(assetId) !== index)))) return false;
   ids.add(object.id);
   return true;
  });
