@@ -88,3 +88,17 @@ export function createGin1TerrainChunk(renderer: TerrainChunkRenderer, chunk: Gi
     material: chunk.material,
   });
 }
+
+
+/** Resolve an NPC, vehicle or prop's world position against an authored GIN1 surface. */
+export function resolveGin1TerrainPlacement(
+  mesh: Gin1TerrainMesh,
+  origin: [number, number, number],
+  worldX: number,
+  worldZ: number,
+  clearance = 0,
+): [number, number, number] | null {
+  if (!Number.isFinite(clearance) || clearance < 0) throw new RangeError("Terrain placement clearance must be finite and non-negative.");
+  const height = sampleGin1TerrainHeight(mesh, origin, worldX, worldZ);
+  return height === null ? null : [worldX, height + clearance, worldZ];
+}
