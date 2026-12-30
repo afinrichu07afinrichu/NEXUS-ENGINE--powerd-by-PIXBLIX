@@ -53,7 +53,12 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
     }
     setBusy(true);
     try {
-      let session = await window.nexusChatGPT.status();
+      let session;
+      try {
+        session = await window.nexusChatGPT.status();
+      } catch {
+        session = { connected: false, sharing: false, email: "", models: [] };
+      }
       if (!session.connected || !session.sharing) session = await window.nexusChatGPT.connect();
       if (!session.sharing) throw new Error("ChatGPT plan usage permission was not granted.");
       if (!session.models.length) throw new Error("No models are available to this ChatGPT account.");
