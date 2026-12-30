@@ -21,6 +21,21 @@ describe("GameRuntime", () => {
     expect(actor.velocity[1]).toBe(0);
   });
 
+  it("uses sampled terrain height for ground collision", () => {
+    const world = new GameRuntime({ groundHeightAt: (x, z) => 2 + x * 0.1 + z * 0.05 });
+    const actor = createRuntimeBody("terrain-walker", [10, 8, 5]);
+    world.addBody(actor);
+    for (let index = 0; index < 120; index += 1) world.step(1 / 60);
+    expect(actor.position[1]).toBeCloseTo(3.75);
+    expect(actor.grounded).toBe(true);
+  });
+
+  it("rejects non-finite sampled terrain heights", () => {
+    const world = new GameRuntime({ groundHeightAt: () => Number.NaN });
+    world.addBody(createRuntimeBody("actor", [0, 1, 0]));
+    expect(() => world.step(1 / 60)).toThrow(/Terrain collision height/);
+  });
+
   it("supports directional movement and grounded jump", () => {
     const world = new GameRuntime();
     const actor = createRuntimeBody("player", [0, 0.5, 0]);
