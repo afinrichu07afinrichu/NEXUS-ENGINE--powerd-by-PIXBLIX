@@ -14,7 +14,7 @@ export class PlayerRuntime {
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
   private readonly renderer: THREE.WebGLRenderer;
-  private readonly physics = new GameRuntime();
+  private readonly physics: GameRuntime;
   private readonly clock = new FixedStepClock();
   private readonly controls = new Set<string>();
   private readonly meshes = new Map<string, THREE.Mesh>();
@@ -41,8 +41,7 @@ export class PlayerRuntime {
     this.scene.add(sun);
 
     const groundY = Math.max(0, ...definition.objects.filter(item => item.kind === "plane").map(item => item.position[1] + item.halfExtents[1]));
-    const runtime = new GameRuntime({ groundY });
-    (this as { physics: GameRuntime }).physics = runtime;
+    this.physics = new GameRuntime({ groundY });
     for (const item of definition.objects) {
       const geometry = item.kind === "sphere"
         ? new THREE.SphereGeometry(0.65, 24, 16)
