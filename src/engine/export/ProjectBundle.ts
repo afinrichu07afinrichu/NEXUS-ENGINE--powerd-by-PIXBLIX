@@ -41,7 +41,7 @@ export function validateProjectBundle(value: unknown): value is NexusProjectBund
 
   let totalBytes = 0;
   const ids = new Set<string>();
-  return bundle.assets.every((asset: unknown) => {
+  const validAssets = bundle.assets.every((asset: unknown) => {
     if (!asset || typeof asset !== "object" || Array.isArray(asset)) return false;
     const item = asset as Partial<BundledAsset>;
     if (typeof item.id !== "string" || !item.id || ids.has(item.id) ||
@@ -59,6 +59,11 @@ export function validateProjectBundle(value: unknown): value is NexusProjectBund
     ids.add(item.id);
     return true;
   });
+  if (!validAssets) return false;
+  // Every scene asset reference must resolve inside the portable bundle.
+  return bundle.project.scene.objects.every(object =>
+    (object.assetIds ?? []).every(assetId => ids.has(assetId)),
+  );
 }
 
 export async function exportProjectBundle(project: NexusProject): Promise<Blob> {
