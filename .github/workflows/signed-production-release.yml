@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm install
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Type check
@@ -67,7 +67,7 @@ jobs:
             echo "::error::Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in GitHub Actions secrets."
             exit 1
           }
-      - run: npm ci
+      - run: npm install
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
       - run: npx cap add android
@@ -77,7 +77,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --max-workers=2 assembleRelease
+          ./gradlew --no-daemon --max-workers=2 assembleRelease bundleRelease
       - name: Sign and verify APK
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -94,12 +94,19 @@ jobs:
           "$BUILD_TOOLS/apksigner" sign --ks "$RUNNER_TEMP/nexus-release.jks" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out nexus-engine-android.apk "$RUNNER_TEMP/app-aligned.apk"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs nexus-engine-android.apk
           sha256sum nexus-engine-android.apk > nexus-engine-android.apk.sha256
+          UNSIGNED_AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -f "$UNSIGNED_AAB"
+          jarsigner -keystore "$RUNNER_TEMP/nexus-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -signedjar nexus-engine-android.aab "$UNSIGNED_AAB" "$ANDROID_KEY_ALIAS"
+          jarsigner -verify -verbose -certs nexus-engine-android.aab
+          sha256sum nexus-engine-android.aab > nexus-engine-android.aab.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: nexus-engine-android-signed
           path: |
             nexus-engine-android.apk
             nexus-engine-android.apk.sha256
+            nexus-engine-android.aab
+            nexus-engine-android.aab.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -123,7 +130,7 @@ jobs:
             Write-Error "Configure WINDOWS_CERTIFICATE_BASE64 and WINDOWS_CERTIFICATE_PASSWORD in GitHub Actions secrets."
             exit 1
           }
-      - run: npm ci
+      - run: npm install
       - run: npm audit --omit=dev --audit-level=high
       - name: Install code-signing certificate
         shell: pwsh
@@ -172,11 +179,13 @@ jobs:
             release-assets/nexus-engine-web-production/nexus-engine-web.zip
             release-assets/nexus-engine-android-signed/nexus-engine-android.apk
             release-assets/nexus-engine-android-signed/nexus-engine-android.apk.sha256
+            release-assets/nexus-engine-android-signed/nexus-engine-android.aab
+            release-assets/nexus-engine-android-signed/nexus-engine-android.aab.sha256
             release-assets/nexus-engine-windows-signed/*.exe
             release-assets/nexus-engine-windows-signed/SHA256.txt
           body: |
-            NEXUS ENGINE — POWERED BY PIXBLIX
+            NEXUS ENGINE — POWERED BY LUMONEXA
 
-            Signed production release. The Android package signature is verified by apksigner and the Windows installer Authenticode signature is verified by the workflow.
+            Signed production release. The Android APK signature is verified by apksigner, the Android App Bundle signature is verified by jarsigner, and the Windows installer Authenticode signature is verified by the workflow.
 
             Complete real-device QA on supported Android and Windows hardware before broad distribution. This workflow does not claim Play Store review or device certification.
