@@ -140,6 +140,13 @@ export class TerrainChunkRenderer {
     if (!center.every(Number.isFinite) || !Number.isFinite(chunkSize) || chunkSize <= 0) throw new TypeError("Invalid streaming center.");
     const cx = Math.floor(center[0] / chunkSize), cz = Math.floor(center[2] / chunkSize);
     const keep = new Set<string>();
+    const requested: string[] = [];
+    for (let dz = -this.loadRadius; dz <= this.loadRadius; dz += 1) {
+      for (let dx = -this.loadRadius; dx <= this.loadRadius; dx += 1) {
+        const id = `${cx + dx}:${cz + dz}`;
+        if (!this.chunks.has(id)) requested.push(id);
+      }
+    }
     for (const [id, entry] of this.chunks) {
       const [x, z] = id.split(":").map(Number);
       if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
