@@ -16,6 +16,8 @@ export interface TerrainHeightfieldData {
   normals: ArrayLike<number>;
   uvs: ArrayLike<number>;
   indices: ArrayLike<number>;
+  /** Optional linear RGB triplets, one per vertex, for biome/material tinting. */
+  colors?: ArrayLike<number>;
 }
 
 export interface TerrainHeightfieldChunkOptions {
@@ -122,7 +124,7 @@ export class TerrainChunkRenderer {
     if (!Number.isFinite(size) || size <= 0 || !Number.isInteger(seed) || !Number.isFinite(amplitude) || amplitude < 0) {
       throw new RangeError("Invalid terrain chunk dimensions or noise settings.");
     }
-    const material = options.material ?? new THREE.MeshStandardMaterial({ color: "#66845a", roughness: 1 });
+    const material = options.material ?? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, vertexColors: options.data.colors !== undefined });
     const ownsMaterial = options.material === undefined;
     const lod = new THREE.LOD();
     const segments = [64, 32, 12];
@@ -164,10 +166,12 @@ export class TerrainChunkRenderer {
     const side = segments + 1;
     const vertexCount = side * side;
     if (positions.length !== vertexCount * 3 || normals.length !== vertexCount * 3 ||
-        uvs.length !== vertexCount * 2 || indices.length !== segments * segments * 6) {
+        uvs.length !== vertexCount * 2 || indices.length !== segments * segments * 6 ||
+        (options.data.colors !== undefined && options.data.colors.length !== vertexCount * 3)) {
       throw new TypeError("heightfield buffer lengths do not match its regular grid.");
     }
-    for (const [label, values] of [["positions", positions], ["normals", normals], ["uvs", uvs]] as const) {
+    const attributes = [["positions", positions], ["normals", normals], ["uvs", uvs], ...(options.data.colors ? [["colors", options.data.colors] as const : [])] as const;
+    for (const [label, values] of attributes) {
       for (let index = 0; index < values.length; index += 1) {
         if (!Number.isFinite(values[index])) throw new TypeError(`heightfield ${label} contains a non-finite value.`);
       }
@@ -191,6 +195,7 @@ export class TerrainChunkRenderer {
       const levelPositions = new Float32Array(levelSide * levelSide * 3);
       const levelNormals = new Float32Array(levelSide * levelSide * 3);
       const levelUvs = new Float32Array(levelSide * levelSide * 2);
+      const levelColors = options.data.colors ? new Float32Array(levelSide * levelSide * 3) : null;
       let vertex = 0;
       for (let z = 0; z <= segments; z += stride) {
         for (let x = 0; x <= segments; x += stride) {
@@ -201,6 +206,9 @@ export class TerrainChunkRenderer {
           }
           levelUvs[vertex * 2] = uvs[source * 2];
           levelUvs[vertex * 2 + 1] = uvs[source * 2 + 1];
+          if (levelColors) {
+            for (let channel = 0; channel < 3; channel += 1) levelColors[vertex * 3 + channel] = options.data.colors![source * 3 + channel];
+          }
           vertex += 1;
         }
       }
@@ -215,11 +223,12 @@ export class TerrainChunkRenderer {
       geometry.setAttribute("position", new THREE.BufferAttribute(levelPositions, 3));
       geometry.setAttribute("normal", new THREE.BufferAttribute(levelNormals, 3));
       geometry.setAttribute("uv", new THREE.BufferAttribute(levelUvs, 2));
+      if (levelColors) geometry.setAttribute("color", new THREE.BufferAttribute(levelColors, 3));
       geometry.setIndex(levelIndices);
       geometry.computeBoundingBox();
       geometry.computeBoundingSphere();
       const indexBytes = (geometry.index?.array.BYTES_PER_ELEMENT ?? 4) * (geometry.index?.count ?? 0);
-      estimatedBytes += levelPositions.byteLength + levelNormals.byteLength + levelUvs.byteLength + indexBytes;
+      estimatedBytes += levelPositions.byteLength + levelNormals.byteLength + levelUvs.byteLength + (levelColors?.byteLength ?? 0) + indexBytes;
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set(options.origin[0], 0, options.origin[2]);
       mesh.name = `${options.id}:authored-lod${level}`;
