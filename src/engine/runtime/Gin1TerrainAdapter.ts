@@ -17,6 +17,8 @@ export interface Gin1TerrainMesh {
   normals: ArrayLike<number>;
   uvs: ArrayLike<number>;
   indices: ArrayLike<number>;
+  /** Optional per-vertex GIN1 biome id: 0 grass, 1 sand, 2 rock, 3 snow. */
+  biomeIds?: ArrayLike<number>;
 }
 
 export interface Gin1TerrainChunk {
@@ -73,12 +75,26 @@ export function createGin1TerrainChunk(renderer: TerrainChunkRenderer, chunk: Gi
   if (!chunk.id || !Array.isArray(chunk.origin) || chunk.origin.length !== 3 || !chunk.origin.every(Number.isFinite)) {
     throw new TypeError("GIN1 terrain chunk requires an id and finite world origin.");
   }
+  let colors: Float32Array | undefined;
+  if (chunk.mesh.biomeIds !== undefined) {
+    const count = (chunk.mesh.segments + 1) ** 2;
+    if (chunk.mesh.biomeIds.length !== count) throw new TypeError("GIN1 biome ids must contain one value per terrain vertex.");
+    const palette = ["#668f4c", "#c5ad70", "#777d82", "#e7edf2"];
+    colors = new Float32Array(count * 3);
+    for (let vertex = 0; vertex < count; vertex += 1) {
+      const biome = chunk.mesh.biomeIds[vertex];
+      if (!Number.isInteger(biome) || biome < 0 || biome >= palette.length) throw new TypeError("GIN1 terrain contains an unknown biome id.");
+      const color = new THREE.Color(palette[biome]);
+      colors.set([color.r, color.g, color.b], vertex * 3);
+    }
+  }
   const data: TerrainHeightfieldData = {
     segments: chunk.mesh.segments,
     positions: chunk.mesh.positions,
     normals: chunk.mesh.normals,
     uvs: chunk.mesh.uvs,
     indices: chunk.mesh.indices,
+    colors,
   };
   return renderer.createHeightfieldChunk({
     id: chunk.id,
