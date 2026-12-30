@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AssetStore, classifyAsset, type AssetRecord } from "./AssetStore";
 
-export function AssetManager() {
+export function AssetManager({ onAttach, selectedObjectId, attachedAssetIds = [] }: { onAttach?: (assetId: string) => void; selectedObjectId?: string | null; attachedAssetIds?: string[] }) {
   const store = useRef(new AssetStore());
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [message, setMessage] = useState("Assets are stored locally on this device.");
@@ -56,6 +56,7 @@ export function AssetManager() {
     <div style={{ display: "grid", gap: 6 }}>
       {assets.map(asset => <div key={asset.id} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 11, padding: 7, background: "#0b1728", borderRadius: 6 }}>
         <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}><strong>{asset.name}</strong><small style={{ display: "block", opacity: .7 }}>{asset.kind} · {(asset.size / 1024 / 1024).toFixed(2)} MB</small></span>
+        {asset.kind === "model" && onAttach && <button onClick={() => onAttach(asset.id)} disabled={!selectedObjectId || attachedAssetIds.includes(asset.id)} aria-label={`Attach ${asset.name} to selected object`}>{attachedAssetIds.includes(asset.id) ? "Attached" : "Attach"}</button>}
         <button onClick={() => void downloadAsset(asset)} aria-label={`Export ${asset.name}`}>Export</button>
         <button onClick={() => void removeAsset(asset)} aria-label={`Delete ${asset.name}`}>Delete</button>
       </div>)}
