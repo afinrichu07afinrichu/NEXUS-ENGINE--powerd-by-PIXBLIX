@@ -53,7 +53,7 @@ await run("npx", ["cap", "sync", "android"]);
 const gradleFile = path.join(androidDir, "app", "build.gradle");
 try {
   const gradleSource = await readFile(gradleFile, "utf8");
-  const applicationId = gradleSource.match(/applicationId\\s+[=]?\\s*["']([^"']+)["']/)?.[1];
+  const applicationId = gradleSource.match(/applicationId\s+[=]?\s*["']([^"']+)["']/)?.[1];
   if (applicationId && applicationId !== appId) {
     throw new Error(`This Android folder belongs to ${applicationId}, but this project requires ${appId}. Use a fresh repository checkout for a different exported game.`);
   }
