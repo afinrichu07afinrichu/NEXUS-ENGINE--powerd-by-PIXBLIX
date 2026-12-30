@@ -30,7 +30,7 @@ function flatMesh(): Gin1TerrainMesh {
     format: "gin1-terrain-mesh", version: 1, seed: 1, segments,
     vertexCount: side * side, triangleCount: segments * segments * 2,
     bounds: { width: 40, depth: 40, minHeight: 5, maxHeight: 5 },
-    positions, normals, uvs, indices,
+    positions, normals, uvs, indices, biomeIds: new Uint8Array(side * side),
   };
 }
 
@@ -54,7 +54,16 @@ describe("GIN1 terrain adapter", () => {
     const lod = createGin1TerrainChunk(renderer, { id: "0:0", origin: [0, 0, 0], mesh: flatMesh() });
     expect(lod.userData.source).toBe("gin1-authored-heightfield");
     expect(lod.levels).toHaveLength(3);
+    expect((lod.levels[0].object as import("three").Mesh).geometry.getAttribute("color").count).toBe(25);
     expect(renderer.stats().chunks).toBe(1);
+    renderer.dispose();
+  });
+
+  it("rejects unknown biome ids", () => {
+    const renderer = new TerrainChunkRenderer();
+    const mesh = flatMesh();
+    mesh.biomeIds![0] = 9;
+    expect(() => createGin1TerrainChunk(renderer, { id: "bad-biome", origin: [0, 0, 0], mesh })).toThrow(/biome id/);
     renderer.dispose();
   });
 
