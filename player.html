@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#101827" />
+    <title>NEXUS Game Player — Powered by Lumonexa</title>
+    <style>html,body,#game{margin:0;width:100%;height:100%;overflow:hidden;background:#101827}#game canvas{display:block;width:100%;height:100%}#hud{position:fixed;left:16px;top:14px;color:#fff;font:14px system-ui;background:#172338cc;padding:9px 12px;border-radius:8px;pointer-events:none}</style>
+  </head>
+  <body>
+    <main id="game"></main>
+    <div id="hud">Loading game… · WASD / arrows move · Space jump</div>
+    <script type="module" src="/src/player/main.ts"></script>
+  </body>
+</html>
