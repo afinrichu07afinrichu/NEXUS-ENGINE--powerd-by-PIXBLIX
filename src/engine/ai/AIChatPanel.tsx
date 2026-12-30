@@ -102,7 +102,7 @@ export function AIChatPanel({ open, projectContext, onClose, onApplyActions }: A
   }}>
     <section className="ai-dialog" role="dialog" aria-modal="true" aria-label="NEXUS AI Bridge">
       <header className="ai-dialog-header">
-        <div><strong> NEXUS AI PLUGIN HUB</strong><small>POWERED BY PIXBLIX · SCENE CONTROL</small></div>
+        <div><strong> NEXUS AI PLUGIN HUB</strong><small>POWERED BY LUMONEXA · SCENE CONTROL</small></div>
         <button type="button" className="tiny" onClick={closePanel} aria-label="Close AI Bridge">×</button>
       </header>
       <form className="ai-provider-form" onSubmit={connect}>
