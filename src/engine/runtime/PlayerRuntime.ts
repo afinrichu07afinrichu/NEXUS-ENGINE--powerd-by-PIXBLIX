@@ -4,6 +4,7 @@ import { FixedStepClock, GameRuntime, createRuntimeBody } from "./GameRuntime";
 import { createPlayerProjectDefinition } from "./PlayerProject";
 import { executeProjectScripts } from "../scripting/ProjectScriptRunner";
 import { TerrainChunkRenderer } from "./TerrainRenderer";
+import { createGin1TerrainChunk, sampleGin1TerrainHeight, type Gin1TerrainMesh } from "./Gin1TerrainAdapter";
 import {
   formatPlayerHud,
   getProceduralAnimationOffset,
@@ -22,6 +23,8 @@ export interface PlayerRuntimeOptions {
   terrainLoadRadius?: number;
   terrainUnloadRadius?: number;
   terrainMaxChunks?: number;
+  /** Supplies authored GIN1 terrain-mesh.mjs output for each requested world chunk. */
+  terrainMeshProvider?: (chunkX: number, chunkZ: number, chunkSize: number) => Gin1TerrainMesh | null;
 }
 
 const DEFAULT_TERRAIN_CHUNK_SIZE = 128;
@@ -43,6 +46,8 @@ export class PlayerRuntime {
   private readonly meshes = new Map<string, THREE.Mesh>();
   private readonly terrain: TerrainChunkRenderer;
   private readonly terrainNodes = new Map<string, THREE.LOD>();
+  private readonly authoredTerrain = new Map<string, { mesh: Gin1TerrainMesh; origin: [number, number, number] }>();
+  private readonly terrainMeshProvider?: PlayerRuntimeOptions["terrainMeshProvider"];
   private readonly terrainChunkSize: number;
   private readonly playerId: string | null;
   private readonly onExit?: () => void;
@@ -68,6 +73,7 @@ export class PlayerRuntime {
     this.cameraDistance = options.cameraDistance ?? 7;
     this.cameraHeight = options.cameraHeight ?? 4;
     this.terrainChunkSize = options.terrainChunkSize ?? DEFAULT_TERRAIN_CHUNK_SIZE;
+    this.terrainMeshProvider = options.terrainMeshProvider;
     this.terrain = new TerrainChunkRenderer({
       maxChunks: options.terrainMaxChunks ?? 49,
       loadRadius: options.terrainLoadRadius ?? 2,
@@ -87,7 +93,10 @@ export class PlayerRuntime {
     this.scene.add(sun);
 
     const groundY = Math.max(0, ...definition.objects.filter(item => item.kind === "plane").map(item => item.position[1] + item.halfExtents[1]));
-    this.physics = new GameRuntime({ groundY });
+    this.physics = new GameRuntime({
+      groundY,
+      groundHeightAt: (x, z) => this.sampleAuthoredTerrainHeight(x, z, groundY),
+    });
     for (const item of definition.objects) {
       const geometry = item.kind === "sphere"
         ? new THREE.SphereGeometry(0.65, 24, 16)
@@ -132,24 +141,33 @@ export class PlayerRuntime {
 
   private keyUp = (event: KeyboardEvent): void => { this.controls.delete(event.key.toLowerCase()); };
 
-  /** Connects the world-streaming window to the live camera and Three.js scene. */
+  /** Returns authored GIN1 ground height for physics and placement; falls back outside loaded authored chunks. */
+  private sampleAuthoredTerrainHeight(x: number, z: number, fallback: number): number {
+    for (const { mesh, origin } of this.authoredTerrain.values()) {
+      const height = sampleGin1TerrainHeight(mesh, origin, x, z);
+      if (height !== null) return height;
+    }
+    return fallback;
+  }
+
+  /** Connects world streaming to authored GIN1 chunks when a provider is supplied. */
   private updateTerrain(center: [number, number, number]): void {
     const result = this.terrain.update(this.camera, center, this.terrainChunkSize);
     for (const id of result.unloaded) {
       const node = this.terrainNodes.get(id);
       if (node) this.scene.remove(node);
       this.terrainNodes.delete(id);
+      this.authoredTerrain.delete(id);
     }
     for (const id of result.requested) {
       const [chunkX, chunkZ] = id.split(":").map(Number);
       if (!Number.isInteger(chunkX) || !Number.isInteger(chunkZ)) continue;
-      const node = this.terrain.createChunk({
-        id,
-        origin: [chunkX * this.terrainChunkSize, 0, chunkZ * this.terrainChunkSize],
-        size: this.terrainChunkSize,
-        seed: terrainSeed(chunkX, chunkZ),
-        amplitude: 18,
-      });
+      const origin: [number, number, number] = [chunkX * this.terrainChunkSize, 0, chunkZ * this.terrainChunkSize];
+      const authoredMesh = this.terrainMeshProvider?.(chunkX, chunkZ, this.terrainChunkSize) ?? null;
+      const node = authoredMesh
+        ? createGin1TerrainChunk(this.terrain, { id, origin, mesh: authoredMesh })
+        : this.terrain.createChunk({ id, origin, size: this.terrainChunkSize, seed: terrainSeed(chunkX, chunkZ), amplitude: 18 });
+      if (authoredMesh) this.authoredTerrain.set(id, { mesh: authoredMesh, origin });
       this.terrainNodes.set(id, node);
       this.scene.add(node);
     }
@@ -230,6 +248,7 @@ export class PlayerRuntime {
     this.terrain.dispose();
     for (const node of this.terrainNodes.values()) this.scene.remove(node);
     this.terrainNodes.clear();
+    this.authoredTerrain.clear();
     this.scene.traverse(object => {
       if (object instanceof THREE.Mesh) {
         object.geometry.dispose();
