@@ -21,6 +21,7 @@ export interface RuntimeConfig {
   fixedDelta: number;
   maxSubSteps: number;
   groundY: number;
+  groundHeightAt?: (x: number, z: number) => number;
 }
 
 export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
@@ -105,7 +106,8 @@ export class GameRuntime {
     if (!Number.isFinite(this.config.gravity) || this.config.gravity < 0 ||
         !Number.isFinite(this.config.fixedDelta) || this.config.fixedDelta <= 0 ||
         !Number.isInteger(this.config.maxSubSteps) || this.config.maxSubSteps < 1 ||
-        !Number.isFinite(this.config.groundY)) {
+        !Number.isFinite(this.config.groundY) ||
+      (this.config.groundHeightAt !== undefined && typeof this.config.groundHeightAt !== "function")) {
       throw new Error("Invalid runtime configuration");
     }
   }
@@ -183,7 +185,8 @@ export class GameRuntime {
       body.position[1] += body.velocity[1] * delta;
       body.grounded = false;
 
-      const groundTop = this.config.groundY;
+      const groundTop = this.config.groundHeightAt?.(body.position[0], body.position[2]) ?? this.config.groundY;
+      if (!Number.isFinite(groundTop)) throw new Error("Terrain collision height must be finite");
       if (body.velocity[1] <= 0 && previousY - body.halfExtents[1] >= groundTop - 1e-6 &&
           body.position[1] - body.halfExtents[1] <= groundTop) {
         body.position[1] = groundTop + body.halfExtents[1];

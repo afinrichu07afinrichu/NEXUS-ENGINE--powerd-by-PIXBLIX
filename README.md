@@ -68,3 +68,12 @@ The Android export workflow separately builds the quickstart game APK/AAB. CI is
 - Public system requirements, privacy disclosures, known limitations and support process.
 
 Do not describe NEXUS as fully production-ready until the release gates are evidenced on supported devices.
+
+
+### Authored GIN1 terrain input (feature branch)
+
+The runtime terrain renderer exposes `TerrainChunkRenderer.createHeightfieldChunk()` for validated regular-grid heightfield buffers. The new `src/engine/runtime/Gin1TerrainAdapter.ts` accepts the structural output of GIN1's `gameplay/terrain-mesh.mjs`, imports the authored positions/normals/UVs into three decimated LOD levels, and provides bilinear world-space height sampling for collision/placement systems. Adapter tests cover height sampling, malformed input and creation of a NEXUS authored LOD chunk.
+
+The `PlayerRuntime` now accepts an optional `terrainMeshProvider(chunkX, chunkZ, chunkSize)` callback. When supplied, requested chunks are built from actual GIN1 mesh buffers instead of NEXUS procedural terrain, cached for bilinear terrain-ground collision, and unloaded with the streaming window. `GameRuntime` supports a sampled ground-height callback. `resolveGin1TerrainPlacement()` provides terrain-aware world positions for NPCs, vehicles and props. GIN1 mesh generation now emits deterministic per-vertex biome IDs (grass, sand, rock, snow); NEXUS converts those IDs into vertex-color material tints preserved through LOD decimation.
+
+This is a tested runtime integration API, but the current exported GIN1 project package does not yet serialize and automatically inject a terrain provider into `PlayerRuntime`; the game host must supply the callback and its actual GIN1 chunk loader. The biome colors are a first surface-material layer, not a complete texture/splatmap system. Native Android hotspot/Wi-Fi transport, road/foliage systems, NPC/vehicle gameplay systems, signed release validation and physical-device QA remain production gates.
