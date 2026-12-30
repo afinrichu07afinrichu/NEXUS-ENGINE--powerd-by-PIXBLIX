@@ -72,6 +72,8 @@
   "author": "LUMONEXA",
   "overrides": {
     "@babel/helpers": "7.29.16",
-    "tar": "8.2.3"
+    "tar": "8.2.3",
+    "minimatch": "11.0.10",
+    "semver": "7.8.6"
   }
 }
