@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { sampleGin1TerrainHeight, type Gin1TerrainMesh } from "./Gin1TerrainAdapter";
+import { createGin1TerrainChunk, sampleGin1TerrainHeight, type Gin1TerrainMesh } from "./Gin1TerrainAdapter";
+import { TerrainChunkRenderer } from "./TerrainRenderer";
 
 function flatMesh(): Gin1TerrainMesh {
   const segments = 4;
@@ -39,6 +40,15 @@ describe("GIN1 terrain adapter", () => {
     expect(sampleGin1TerrainHeight(mesh, [100, 2, 200], 100, 200)).toBe(7);
     expect(sampleGin1TerrainHeight(mesh, [100, 2, 200], 80, 180)).toBe(7);
     expect(sampleGin1TerrainHeight(mesh, [100, 2, 200], 130, 200)).toBeNull();
+  });
+
+  it("creates an authored NEXUS LOD chunk from the GIN1 mesh shape", () => {
+    const renderer = new TerrainChunkRenderer();
+    const lod = createGin1TerrainChunk(renderer, { id: "0:0", origin: [0, 0, 0], mesh: flatMesh() });
+    expect(lod.userData.source).toBe("gin1-authored-heightfield");
+    expect(lod.levels).toHaveLength(3);
+    expect(renderer.stats().chunks).toBe(1);
+    renderer.dispose();
   });
 
   it("rejects malformed GIN1 grid metadata", () => {
