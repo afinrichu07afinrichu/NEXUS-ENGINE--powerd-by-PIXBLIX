@@ -154,7 +154,8 @@ export class TerrainChunkRenderer {
     for (const id of [...this.chunks.keys()]) {
       if (!keep.has(id)) { this.unload(id); unloaded.push(id); }
     }
-    requested.sort();\n    return { requested, unloaded };
+    requested.sort();
+    return { requested, unloaded };
   }
 
   unload(id: string): boolean {
