@@ -37,6 +37,8 @@ jobs:
           }
       - name: Install dependencies
         run: npm install
+      - name: Fail closed on high or critical build-tool advisories
+        run: npm audit --audit-level=high
       - name: Prepare selected project as a standalone Android player
         env:
           PROJECT_PATH: ${{ inputs.project_path }}
