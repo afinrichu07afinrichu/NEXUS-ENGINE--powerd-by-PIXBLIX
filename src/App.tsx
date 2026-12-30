@@ -18,8 +18,8 @@ import { AIChatPanel } from "./engine/ai/AIChatPanel";
 import { applyAIProjectCommands } from "./engine/ai/AIProjectCommands";
 
 const STORAGE_KEY="nexus-engine-project-v1";
-async function addImportedModel(scene:THREE.Scene,file:File,assetId?:string):Promise<void>{
- if(scene.children.some(child=>child.name===file.name))return;
+async function addImportedModel(scene:THREE.Scene,file:File,assetId?:string,sceneObjectId?:string):Promise<void>{
+ if(assetId){let alreadyLoaded=false;scene.traverse(child=>{if(child.userData.assetId===assetId)alreadyLoaded=true;});if(alreadyLoaded)return;}
  const extension=file.name.split(".").pop()?.toLowerCase();
  let object:THREE.Object3D;
  if(extension==="glb"||extension==="gltf"){
@@ -42,7 +42,8 @@ async function addImportedModel(scene:THREE.Scene,file:File,assetId?:string):Pro
   const center=bounds.getCenter(new THREE.Vector3());
   object.position.sub(center);
  }
- scene.add(object);
+ const parent=sceneObjectId?scene.children.find(child=>child.userData.sceneObjectId===sceneObjectId):undefined;
+ (parent??scene).add(object);
 }
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 export default function App(){
@@ -83,7 +84,7 @@ export default function App(){
   const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(5,9,5);key.castShadow=true;scene.add(key);
   const grid=new THREE.GridHelper(30,30,"#3d5274","#1b2b43");if(gridVisible)scene.add(grid);
   const meshes=new Map<string,THREE.Mesh>();
-  project.scene.objects.forEach(o=>{const geometry=o.kind==="sphere"?new THREE.SphereGeometry(.65,32,24):o.kind==="plane"?new THREE.BoxGeometry(1,.08,1):new THREE.BoxGeometry(1,1,1);const material=new THREE.MeshStandardMaterial({color:o.color,roughness:.55,metalness:.12});const mesh=new THREE.Mesh(geometry,material);mesh.position.set(...o.position);mesh.rotation.set(...o.rotation);mesh.scale.set(...o.scale);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);meshes.set(o.id,mesh);});
+  project.scene.objects.forEach(o=>{const geometry=o.kind==="sphere"?new THREE.SphereGeometry(.65,32,24):o.kind==="plane"?new THREE.BoxGeometry(1,.08,1):new THREE.BoxGeometry(1,1,1);const material=new THREE.MeshStandardMaterial({color:o.color,roughness:.55,metalness:.12});const mesh=new THREE.Mesh(geometry,material);mesh.userData.sceneObjectId=o.id;mesh.visible=!(o.assetIds?.length);mesh.position.set(...o.position);mesh.rotation.set(...o.rotation);mesh.scale.set(...o.scale);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);meshes.set(o.id,mesh);});
   const selectedMesh=selectedId?meshes.get(selectedId):undefined;
   if(selectedMesh){const edges=new THREE.EdgesGeometry(selectedMesh.geometry);const line=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:"#f5c96a"}));line.scale.copy(selectedMesh.scale);line.position.copy(selectedMesh.position);line.rotation.copy(selectedMesh.rotation);scene.add(line);}
   const player=selectedMesh&&!project.scene.objects.find(o=>o.id===selectedId)?.kind.includes("plane")?selectedMesh:[...meshes.values()].find((_,index)=>project.scene.objects[index]?.kind!=="plane");
@@ -104,14 +105,19 @@ export default function App(){
   const store=new AssetStore();
   void (async()=>{
    try{
-    const attachedIds=new Set(project.scene.objects.flatMap(object=>object.assetIds??[]));
-    if(!attachedIds.size||!sceneRef.current)return;
+    const attachedObjects=project.scene.objects.filter(object=>object.assetIds?.length);
+    if(!attachedObjects.length||!sceneRef.current)return;
     const records=await store.list();
-    for(const record of records.filter(item=>item.kind==="model"&&attachedIds.has(item.id))){
-     const blob=await store.get(record.id);
-     if(!active||!blob||!sceneRef.current)continue;
-     const file=new File([blob],record.name,{type:record.mimeType});
-     await addImportedModel(sceneRef.current,file,record.id);
+    const recordsById=new Map(records.filter(item=>item.kind==="model").map(item=>[item.id,item]));
+    for(const object of attachedObjects){
+     for(const assetId of object.assetIds??[]){
+      const record=recordsById.get(assetId);
+      if(!record)continue;
+      const blob=await store.get(record.id);
+      if(!active||!blob||!sceneRef.current)continue;
+      const file=new File([blob],record.name,{type:record.mimeType});
+      await addImportedModel(sceneRef.current,file,record.id,object.id);
+     }
     }
    }catch(error){console.error("NEXUS attached model loading failed:",error);}
   })();
