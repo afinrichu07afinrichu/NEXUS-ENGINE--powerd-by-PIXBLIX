@@ -32,6 +32,15 @@ Keep an encrypted, access-controlled backup of the keystore. Losing it can preve
 
 Use a certificate issued for the publisher identity and protect it as a high-value secret.
 
+## AI provider and ChatGPT account security
+
+- ChatGPT plan sign-in is implemented for the locally installed Electron desktop build only. It uses the published open-source authorization flow: loopback callback on 127.0.0.1, PKCE, state and nonce validation, issued client ID retention, OIDC ID-token verification, explicit `chatgpt.tokens.use.direct` permission, and the public Responses API with `store: false`.
+- OAuth tokens are stored in an encrypted file using Electron `safeStorage`; sign-in fails closed when OS-backed encryption is unavailable. Tokens must never enter renderer localStorage, project files, logs, analytics or support transcripts.
+- Disconnect removes the local encrypted profile and attempts remote token revocation. Verify revocation behavior on each supported desktop OS.
+- ChatGPT plan use is for the local open-source desktop application only. Do not enable the same token-sharing flow in the Vercel-hosted web editor without the required OpenAI approval. ChatGPT plan use consumes the user's existing eligible allowance and is not API-key billing.
+- The browser-based editor supports provider API keys, which are kept only in memory and are not a secure vault. For a multi-user hosted service, move provider credentials to a protected backend with per-user authorization, encryption, quotas, audit trails and abuse controls.
+- Verify OpenAI, Anthropic, Gemini and OpenAI-compatible providers separately, including denied consent, expired/revoked credentials, token refresh, rate limits, network loss and user-request cancellation.
+
 ## Before broad distribution
 
 - Test installation, launch, update and uninstall on supported physical Android devices, including the exported game player.
