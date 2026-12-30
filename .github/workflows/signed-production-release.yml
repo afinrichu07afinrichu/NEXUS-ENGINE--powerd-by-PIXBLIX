@@ -24,6 +24,8 @@ jobs:
       - run: npm install
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
+      - name: Fail closed on high or critical build-tool advisories
+        run: npm audit --audit-level=high
       - name: Type check
         run: npm run typecheck
       - name: Unit tests
