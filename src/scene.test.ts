@@ -18,7 +18,18 @@ describe("NEXUS project model",()=>{
  it("rejects malformed scene objects",()=>{
   expect(validateProject({formatVersion:1,name:"Bad",scene:{objects:[{id:"x",name:"bad",kind:"dragon"}]}})).toBe(false);
  });
- it("accepts stable asset references and rejects malformed or duplicate references",()=>{\n  const project=createProject();\n  project.scene.objects[0].assetIds=["asset-model-1","asset-texture-1"];\n  expect(validateProject(project)).toBe(true);\n  project.scene.objects[0].assetIds=["asset-model-1","asset-model-1"];\n  expect(validateProject(project)).toBe(false);\n  project.scene.objects[0].assetIds=[""];\n  expect(validateProject(project)).toBe(false);\n  project.scene.objects[0].assetIds=Array.from({length:1_001},(_,index)=>`asset-${index}`);\n  expect(validateProject(project)).toBe(false);\n });\n it("rejects duplicate object identifiers",()=>{
+ it("accepts stable asset references and rejects malformed or duplicate references",()=>{
+  const project=createProject();
+  project.scene.objects[0].assetIds=["asset-model-1","asset-texture-1"];
+  expect(validateProject(project)).toBe(true);
+  project.scene.objects[0].assetIds=["asset-model-1","asset-model-1"];
+  expect(validateProject(project)).toBe(false);
+  project.scene.objects[0].assetIds=[""];
+  expect(validateProject(project)).toBe(false);
+  project.scene.objects[0].assetIds=Array.from({length:1_001},(_,index)=>`asset-${index}`);
+  expect(validateProject(project)).toBe(false);
+ });
+ it("rejects duplicate object identifiers",()=>{
   const project=createProject();
   project.scene.objects.push({...project.scene.objects[0]});
   expect(validateProject(project)).toBe(false);
